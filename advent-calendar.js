@@ -118,7 +118,7 @@
       if(!host.isConnected)return;
       doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=preview||unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(n>=19&&n<=23?' is-landscape':'')+(n===24?' is-special':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
       const p=nowSwiss();const waiting=p.year<2026||(p.year===2026&&p.month<12);
-      host.querySelector('#ls-advent-notice').textContent=waiting?'Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
+      host.querySelector('#ls-advent-notice').textContent=preview?'🦩 Flamingo-Vorschau aktiv: Alle Türchen ansehen, ohne sie für Kinder freizuschalten.':waiting?'Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
       if(openDay&&!preview&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
    }
    function show(n){

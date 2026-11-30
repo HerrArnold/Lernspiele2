@@ -32,7 +32,7 @@
  function unlockButtons(){
    if(!ready())return;
    document.querySelectorAll('.ls-advent-challenge #ls-advent-send').forEach(b=>{
-     const day=Number(b.closest('.ls-advent-challenge')?.querySelector('.ls-advent-challenge-top small')?.textContent.match(/Türchen\\s+(\\d+)/)?.[1]);
+     const day=Number(b.closest('.ls-advent-challenge')?.querySelector('.ls-advent-challenge-top small')?.textContent.match(/Türchen\s+(\d+)/)?.[1]);
      const allowed=Number.isInteger(day)&&root.LernSafariAdvent?.unlocked(day)===true&&b.dataset.previewOnly!=='1';
      b.disabled=!allowed;
      if(allowed)b.title='Freiwillig und privat mit Herrn Arnold teilen';

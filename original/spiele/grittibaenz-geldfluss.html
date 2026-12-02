@@ -78,12 +78,12 @@ const flows=[
 {id:'ingredients',type:'green',route:'SPAR → Familien',label:'Mehl, Milch, Butter, Zucker, Hefe'},
 {id:'dough',type:'green',route:'Familien → 3. Klassen',label:'Teig'},
 {id:'school',type:'green',route:'Schule → 3. Klassen',label:'Backöfen, Strom, Tische'},
-{id:'decor-pay',type:'red',route:'3. Klassen → SPAR',hint:'Geld für Dekoration'},
-{id:'decor-goods',type:'green',route:'SPAR → 3. Klassen',label:'Rosinen, Zuckerstreusel, Säckli'},
+{id:'decor-pay',type:'red',route:'3. Klassen → SPAR (Dekoration)',hint:'Geld für Dekoration'},
+{id:'decor-goods',type:'green',route:'SPAR → 3. Klassen (Verzierung)',label:'Rosinen, Zuckerstreusel, Säckli'},
 {id:'bread',type:'green',route:'3. Klassen → Milo',label:'Grittibänz'},
 {id:'milo-pay',type:'red',route:'Milo → 3. Klassen',hint:'$ (3 Fr.)'},
-{id:'ice-goods',type:'green',route:'SPAR → 3. Klassen',label:'Glace'},
-{id:'ice-pay',type:'red',route:'3. Klassen → SPAR',hint:'Geld für Glace'},
+{id:'ice-goods',type:'green',route:'SPAR → 3. Klassen (Glace)',label:'Glace'},
+{id:'ice-pay',type:'red',route:'3. Klassen → SPAR (Glace)',hint:'Geld für Glace'},
 {id:'trip-pay',type:'red',route:'3. Klassen → Vogelwarte',hint:'Geld für Ausflug'}
 ];
 const $=id=>document.getElementById(id);
@@ -95,7 +95,7 @@ function drawBank(){const bank=$('bank');bank.replaceChildren();if(stage===1){co
 function updateFeedback(msg){$('feedback').textContent=msg}
 function drawZones(){const parent=$('zones');parent.replaceChildren();flows.forEach(f=>{const z=document.createElement('button');z.type='button';z.id='zone-'+f.id;z.className='zone';z.dataset.id=f.id;const assigned=assignments[f.id];if(assigned)z.classList.add('assigned',assigned+'-set');const label=flows.find(x=>x.id===labels[f.id]);if(stage===1){z.innerHTML='<b>'+(!assigned?'?':assigned==='red'?'🔴 ➜':'🟢 ➜')+'</b><span class="routehint"></span>';z.querySelector('span').textContent=f.route;}else if(f.type==='green'){z.innerHTML='<b>🟢 ➜</b><span class="routehint"></span><small></small>';z.querySelector('span').textContent=f.route;z.querySelector('small').textContent=label?.label||'Kärtchen hierher';}else{z.innerHTML='<b>🔴 ➜</b><span class="routehint"></span>';z.querySelector('span').textContent=f.route;}
 z.addEventListener('click',()=>place(f.id));z.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});z.addEventListener('drop',e=>{e.preventDefault();if(chosen===null){const val=e.dataTransfer.getData('text/plain');chosen=stage===1?val:Number(val)}place(f.id)});parent.append(z)})}
-function place(id){if(done)return;const f=flows.find(x=>x.id===id);if(stage===1){if(chosen===null){if(assignments[id]){delete assignments[id];draw()}return;}const wanted=String(chosen);if(!['red','green'].includes(wanted))return;if(assignments[id]===wanted){delete assignments[id];draw();return;}if(count(wanted)>= (wanted==='red'?5:6) && assignments[id]!==wanted){updateFeedback('Alle '+(wanted==='red'?'roten':'grünen')+' Pfeile sind verteilt. Tippe auf einen gelegten Pfeil, um ihn zu entfernen.');return;}assignments[id]=wanted;draw();}else{if(f.type!=='green')return;if(chosen===null){delete labels[id];draw();return;}const item=flows.filter(x=>x.type==='green')[Number(chosen)];if(!item)return;for(const k of Object.keys(labels)){if(labels[k]===item.id)delete labels[k]}labels[id]=item.id;draw();}}
+function place(id){if(done)return;const f=flows.find(x=>x.id===id);if(stage===1){if(chosen===null){if(assignments[id]){delete assignments[id];draw()}return;}const wanted=String(chosen);if(!['red','green'].includes(wanted))return;if(assignments[id]){delete assignments[id];draw();return;}if(count(wanted)>= (wanted==='red'?5:6) && assignments[id]!==wanted){updateFeedback('Alle '+(wanted==='red'?'roten':'grünen')+' Pfeile sind verteilt. Tippe auf einen gelegten Pfeil, um ihn zu entfernen.');return;}assignments[id]=wanted;draw();}else{if(f.type!=='green')return;if(chosen===null){delete labels[id];draw();return;}const item=flows.filter(x=>x.type==='green')[Number(chosen)];if(!item)return;for(const k of Object.keys(labels)){if(labels[k]===item.id)delete labels[k]}labels[id]=item.id;draw();}}
 function allPlaced(){return stage===1?Object.keys(assignments).length===flows.length:Object.keys(labels).length===6}
 function draw(){drawZones();drawBank();$('step').textContent=stage;$('guide').textContent=stage===1?'Ziehe 5 rote Geldpfeile und 6 grüne Warenpfeile zu den passenden Verbindungen. Tippen statt Ziehen funktioniert auch.':'Ziehe jetzt die 6 grünen Waren- und Dienstleistungskärtchen zu ihren Pfeilen.';$('bank-title').textContent=stage===1?'Pfeile auswählen':'Waren und Dienstleistungen zuordnen';$('check').disabled=!allPlaced()||attempted;$('check').hidden=attempted||done;$('next').hidden=!attempted||stage!==1;$('solve').hidden=done;const score=stage===1?Object.keys(assignments).length:Object.keys(labels).length;updateFeedback(done?'Geschafft!':score+' von '+(stage===1?11:6)+' Feldern belegt.');}
 function logResult(n){if(logged)return;logged=true;try{window.SafariTelemetry?.record({task:'Grittibaenz Geldfluss Abschluss',correct:n===17,correctCount:n,total:17,answer:n+'/17',expected:'17/17'})}catch(_){}}

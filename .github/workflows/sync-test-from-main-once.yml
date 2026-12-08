@@ -37,7 +37,7 @@ jobs:
           test -f _canonical_lernspiele/index.html
           test -f _canonical_lernspiele/original/spiele/body-images/knee.png
           test -f _canonical_lernspiele/original/assets/4er-reihe-lied.mp3
-          rsync -a --delete --exclude='.git/' --exclude='_canonical_lernspiele/' _canonical_lernspiele/ ./
+          rsync -a --delete --exclude='.git/' --exclude='.github/' --exclude='_canonical_lernspiele/' _canonical_lernspiele/ ./
           rm -rf _canonical_lernspiele
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -34,7 +34,7 @@ $('points').textContent=correct+' / '+cards.length+' Paare';$('bar').style.width
 for(const item of shuffle(list.slice())){const b=document.createElement('button');b.type='button';b.className='card';b.dataset.id=item.id;b.setAttribute('aria-label','Bild auswählen');const img=document.createElement('img');
 const imageId=item.id==='elbow'?'knee':item.id==='knee'?'elbow':item.id;
 img.src='body-images/'+imageId+'.png';img.alt='Körperteil als Bild';img.loading='lazy';
-img.onerror=()=>{if(!img.dataset.fallback){img.dataset.fallback='1';img.src='https://raw.githubusercontent.com/HerrArnold/lernspiele/main/original/spiele/body-images/'+imageId+'.png';return;}b.setAttribute('aria-label','Bild fehlt: '+item.title);$('message').textContent='Ein Bild konnte nicht geladen werden. Bitte die Bilddateien prüfen.'};
+img.onerror=()=>{b.setAttribute('aria-label','Bild fehlt: '+item.title);$('message').textContent='Ein Bild konnte nicht geladen werden. Bitte die Bilddateien prüfen.'};
 b.appendChild(img);b.onclick=()=>chooseImage(item.id);$('pics').appendChild(b)}
 for(const item of shuffle(list.slice())){const b=document.createElement('button');b.type='button';b.className='name';b.dataset.id=item.id;b.textContent=item.title;b.onclick=()=>chooseWord(item.id);$('names').appendChild(b)}
 }

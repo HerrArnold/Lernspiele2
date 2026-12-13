@@ -71,6 +71,7 @@ function mount(root,role){
     const itemNames=['Rafikis Zauberstab','Rafikis Schutzblatt','Rafikis Kuddelmuddel-Zauber','Rafikis Zauberschlüssel','Pumbaas Turbo-Made','Timons Würfel-Wahnsinn','Pumbaas Goldkäfer','Timons Münz-Angel','Mufasas Sternensegen','Mufasas Sternenreise'];
     const bag=(t?.items||[]).map(i=>itemNames[typeof i==='number'?i:i.k]||'Item');
     card.append(el('h3','Deine Item-Tasche'),el('p',bag.length?bag.join(' · '):'Noch keine Items'),el('p','Freie Plätze: '+Math.max(0,3-bag.length)),el('p',synced?.activeTeam===g.own?'Ihr seid an der Reihe!':'Die anderen Gruppen sind dran.'));
+    if(synced?.scene){const scene=el('div',undefined,'gs-team');scene.append(el('strong',synced.scene.title),el('p',synced.scene.description));card.append(scene);}else if(synced?.banner)card.append(el('p',synced.banner));
     const d=synced?.decision;
     if(d){card.append(el('h3',d.title));const r=data.sync.request;if(r)card.append(el('p','Anfrage gesendet: '+d.options[r.option_index]+' – der Flamingo bestätigt.'));else d.options.forEach((label,i)=>button(label,async()=>{if(busy)return;busy=true;try{const x=await api({action:'request',id:g.id,decision:d.id,option:i},'/safari-party-sync');data.sync=x.game;renderKey='';render();updateStatus('Anfrage gesendet.');}catch(e){updateStatus(e.message)}finally{busy=false}},card));}
     else card.append(el('p',synced?.phase==='minigame'?'Minispiel: Warte auf die Anweisung der Spielleitung.':'Warte auf den nächsten Spielzug oder eine Entscheidung.'));

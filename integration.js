@@ -117,8 +117,9 @@ renderBaobab=function(){
      <button class="baobab-hotspot baobab-advent" type="button" data-baobab-new="advent"><span>🎄 Adventskalender<small>24 kleine Taten</small></span></button>
      <button class="baobab-hotspot baobab-projects" type="button" data-baobab-new="projects"><span>📸 Erlebnisse</span></button>
      <button class="baobab-hotspot baobab-pokedex" type="button" data-baobab-new="pokedex"><span>◉ Unser Pokédex</span></button>
+     <button class="baobab-hotspot baobab-party" type="button" data-baobab-new="party"><span>⭐ Spiel: Die grosse Safari</span></button>
    </div>
-   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button><button type="button" data-baobab-new="pokedex">◉ Unser Pokédex</button></div>
+   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button><button type="button" data-baobab-new="pokedex">◉ Unser Pokédex</button><button type="button" data-baobab-new="party">⭐ Spiel: Die grosse Safari</button></div>
    <p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
  </section>`;
  root.querySelectorAll('[data-baobab-new]').forEach(button=>button.addEventListener('click',()=>{
@@ -134,6 +135,11 @@ renderBaobab=function(){
      }else{
        root.querySelector('#ls-advent-mount').textContent='Der Adventskalender konnte nicht geladen werden. Bitte die Seite aktualisieren.';
      }
+   }else if(id==='party'){
+     root.innerHTML='<section class="integration-shell integration-area-baobab"><button type="button" class="integration-back" id="backFromParty">← Zum Baobab-Baum</button><div id="ls-party-mount"></div></section>';
+     root.querySelector('#backFromParty').onclick=()=>renderBaobab();
+     const mount=root.querySelector('#ls-party-mount');
+     if(window.LernSafariParty)window.LernSafariParty.mount(mount,state.role);else mount.textContent='Das Safari-Spiel konnte nicht geladen werden. Bitte aktualisiere die Seite.';
    }else if(id==='pokedex'){
      root.innerHTML='<section class="integration-shell integration-area-baobab"><button type="button" class="integration-back" id="backFromPokedex">← Zum Baobab-Baum</button><div id="ls-pokedex-mount"></div></section>';
      root.querySelector('#backFromPokedex').onclick=()=>renderBaobab();

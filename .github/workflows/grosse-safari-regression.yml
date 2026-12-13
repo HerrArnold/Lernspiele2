@@ -10,3 +10,4 @@ jobs:
           node-version: '22'
       - run: node --test tests/grosse-safari/validation.test.mjs
       - run: node --test tests/grosse-safari/http.test.mjs
+      - run: node --test tests/grosse-safari/beamer.test.mjs

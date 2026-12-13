@@ -58,7 +58,8 @@ function mount(root,role){
     const grid=el('div',undefined,'gs-team-grid');card.append(grid);
     (g.state?.teams||[]).forEach(t=>{const x=el('div',undefined,'gs-team');x.append(el('strong',t.animal),el('p','Sterne: '+t.stars+' · Münzen: '+t.coins),el('p',(data.roster||[]).filter(u=>g.members[u.id]===t.id).map(u=>u.username).join(', ')));grid.append(x)});
     card.append(el('p','Die Partie ist zentral gespeichert. Öffne zuerst die Beameransicht in einem neuen Tab. Verschiebe diesen auf den Beamer und starte die Spielleitung hier. Entwicklungsstand: Minispiele werden noch lokal durch den Flamingo gesteuert.'));
-    const url=mode=>'grosse-safari/world.html?mode='+mode+'&id='+encodeURIComponent(g.id);
+    const testBackend=String(window.LERNSAFARI_BACKEND_URL||'').replace(/\/+$/,'')==='https://lernsafari-api-test-v34.ergohd02.workers.dev';
+    const url=mode=>'grosse-safari/world.html?mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
     button('Spielleitung in diesem Tab öffnen',()=>location.assign(url('host')),card);
     button('Beameransicht in neuem Tab öffnen',()=>{if(!window.open(url('beamer'),'gs-beamer-'+g.id))updateStatus('Bitte Pop-ups für diese Seite erlauben.');},card);
    }else if(g.status==='lobby'){

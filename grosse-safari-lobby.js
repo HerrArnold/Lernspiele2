@@ -1,0 +1,75 @@
+(()=>{'use strict';
+const animals=['Stachelschwein','Schuppentier','Python','Afrikanischer Wildhund','Galago','Erdferkel','Büffel','Krokodil','Strauss','Sekretärvogel'];
+const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
+function mount(root,role){
+ const teacher=role==='cloudflare-admin',child=role==='cloudflare-child';let data=null,draft=null,dirty=false,busy=false,joined='',timer=null,renderKey='',stopped=false;
+ root.replaceChildren();root.classList.add('gs-lobby');
+ const title=el('h2','Spiel: Die grosse Safari'),intro=el('p',teacher?'Bereite das gemeinsame Abenteuer vor.':'Willkommen beim gemeinsamen Safari-Abenteuer!'),status=el('p','Verbindung wird geprüft …','gs-status'),body=el('div',undefined,'gs-body');
+ status.setAttribute('role','status');root.append(title,intro,status,body);
+ if(!teacher&&!child){status.textContent='Bitte zuerst mit deinem Tierkonto oder als Flamingo anmelden.';return;}
+ async function api(payload){
+  const token=teacher?sessionStorage.getItem('lernsafari-admin-token-v2'):(localStorage.getItem('lernsafari-token-v1')||sessionStorage.getItem('lernsafari-token-v1'));
+  if(!token)throw Error('Bitte erneut anmelden.');
+  const base=String(window.LERNSAFARI_BACKEND_URL||'').replace(/\/+$/,'');
+  if(!base.startsWith('https://'))throw Error('Serveradresse fehlt.');
+  const headers={Accept:'application/json'};
+  if(teacher)headers['X-Safari-Admin']=token;else headers.Authorization='Bearer '+token;
+  if(payload)headers['Content-Type']='application/json';
+  const res=await fetch(base+'/safari-party',{method:payload?'POST':'GET',headers,body:payload?JSON.stringify(payload):undefined,cache:'no-store'});
+  const x=await res.json();if(!res.ok)throw Error(x.error||'Serverfehler');return x;
+ }
+ function button(label,fn,parent=body,disabled=false){const b=el('button',label,'gs-btn');b.type='button';b.disabled=disabled;b.onclick=fn;parent.append(b);return b}
+ function select(options,value,onchange){const s=el('select');for(const [v,n] of options){const o=el('option',n);o.value=String(v);s.append(o)}s.value=String(value);s.onchange=()=>onchange(s.value);return s}
+ function updateStatus(message){status.textContent=message;}
+ async function action(p){if(busy||stopped)return;busy=true;try{const x=await api(p);data=x;if(p.action==='join')joined=p.id;dirty=false;draft=null;renderKey='';render();updateStatus('Verbunden.');}catch(e){updateStatus(e.message+' – bei Bedarf aktualisieren.');}finally{busy=false}}
+ async function poll(){if(stopped||busy)return;if(!root.isConnected){stopped=true;clearInterval(timer);return;}if(root.closest('[hidden]'))return;busy=true;
+  try{let x=await api(!teacher&&joined&&data?.game?.id===joined&&(data.game.status==='lobby'||data.game.own!==null)?{action:'join',id:joined}:undefined);
+   if(!teacher&&x.game?.status==='running'&&x.game.own!==null&&joined!==x.game.id){x=await api({action:'join',id:x.game.id});joined=x.game.id}
+   if(!x.game||x.game.id!==joined)joined='';data=x;render();updateStatus('Verbunden.');
+  }catch(e){if(joined){joined='';}updateStatus('Verbindung: '+e.message);}finally{busy=false}
+ }
+ function render(force=false){
+  if(!data)return;const g=data.game;
+  if(!g||g.status!=='lobby'||!teacher){draft=null;dirty=false}
+  if(teacher&&g?.status==='lobby'&&(!draft||(!dirty&&draft.revision!==g.revision)))draft={id:g.id,revision:g.revision,animals:g.animals.slice(),members:{...g.members}};
+  if(dirty&&!force){status.textContent='Ungespeicherte Änderungen';return}
+  const key=JSON.stringify([g,data.history,data.roster,joined,draft]);
+  if(!force&&key===renderKey)return;renderKey=key;body.replaceChildren();
+  const card=el('section',undefined,'gs-card');body.append(card);
+  if(!g){card.append(el('h3','Aktuell keine offene Partie'));
+   if(teacher){const input=el('input');input.type='text';input.maxLength=80;input.value='Die grosse Safari';input.setAttribute('aria-label','Name der Partie');card.append(input);button('Neue Partie erstellen',()=>action({action:'create',title:input.value}),card)}
+   else card.append(el('p','Der Flamingo kann ein neues Abenteuer eröffnen.'));
+  }else{
+   card.append(el('h3',g.title),el('p',g.status==='lobby'?'Lobby offen – Gruppen werden vorbereitet.':'Partie gestartet · Runde '+(g.round||1)));
+   if(teacher&&g.status==='lobby'){
+    const edit=()=>{dirty=true;render(true);updateStatus('Ungespeicherte Änderungen')};
+    const count=el('label','Anzahl Gruppen ');count.append(select([4,5,6,7,8].map(n=>[n,n]),draft.animals.length,v=>{const n=+v;while(draft.animals.length<n)draft.animals.push(animals.find(a=>!draft.animals.includes(a)));draft.animals.length=n;for(const id of Object.keys(draft.members))if(draft.members[id]>=n)delete draft.members[id];edit()}));card.append(count);
+    const grid=el('div',undefined,'gs-team-grid');card.append(grid);
+    draft.animals.forEach((animal,i)=>{const t=el('div',undefined,'gs-team');t.append(el('strong','Gruppe '+(i+1)),select(animals.filter(a=>a===animal||!draft.animals.includes(a)).map(a=>[a,a]),animal,v=>{draft.animals[i]=v;edit()}));const ms=(data.roster||[]).filter(u=>draft.members[u.id]===i);t.append(el('p',ms.length?ms.map(u=>u.username).join(', '):'Noch kein Tierkonto'));grid.append(t)});
+    card.append(el('h3','Tierkonten zuteilen'));
+    const table=el('div',undefined,'gs-roster');card.append(table);
+    (data.roster||[]).forEach(u=>{const row=el('label',undefined,'gs-row');row.append(el('span',u.username+((g.present||[]).includes(u.id)?' · verbunden':'')),select([['','Nicht teilnehmen'],...draft.animals.map((a,i)=>[i,'Gruppe '+(i+1)+' – '+a])],draft.members[u.id]??'',v=>{if(v==='')delete draft.members[u.id];else draft.members[u.id]=+v;edit()}));table.append(row)});
+    card.append(el('p',Object.keys(draft.members).length+' von '+(data.roster||[]).length+' Tierkonten zugeteilt.'));
+    const payload=actionName=>({action:actionName,id:draft.id,revision:draft.revision,animals:draft.animals,members:draft.members});
+    button('Gruppenzuteilung speichern',()=>action(payload('save')),card);
+    button('Änderungen verwerfen / neu laden',()=>{dirty=false;draft=null;renderKey='';poll()},card);
+    button('Partie starten (Lobby-Test)',()=>{if(confirm('Gruppenzuteilung festschreiben und Partie starten?'))action(payload('start'))},card,draft.animals.some((_,i)=>!Object.values(draft.members).includes(i)));
+   }else if(teacher){
+    const grid=el('div',undefined,'gs-team-grid');card.append(grid);
+    (g.state?.teams||[]).forEach(t=>{const x=el('div',undefined,'gs-team');x.append(el('strong',t.animal),el('p','Sterne: '+t.stars+' · Münzen: '+t.coins),el('p',(data.roster||[]).filter(u=>g.members[u.id]===t.id).map(u=>u.username).join(', ')));grid.append(x)});
+    card.append(el('p','Die Lobby und die Startkonten sind gespeichert. Die synchronisierte Spielwelt und Minispiele werden im nächsten Entwicklungsschritt verbunden.'));
+   }else if(g.status==='lobby'){
+    if(joined!==g.id)button('Spiel beitreten',()=>action({action:'join',id:g.id}),card);
+    card.append(el('p',g.own===null?'Du wartest auf die Gruppenzuteilung durch den Flamingo.':'Deine Gruppe: '+g.animals[g.own]),el('p',joined===g.id?'Du bist verbunden. Warte auf den Spielstart.':'Tritt der Lobby bei.'));
+   }else if(g.own===null)card.append(el('p','Du nimmst an dieser Partie nicht teil.'));
+   else{card.append(el('h3','Deine Gruppe: '+g.animals[g.own]),el('p','Sterne: '+(g.team?.stars??0)+' · Münzen: '+(g.team?.coins??10)),el('p','Dein Platz ist gespeichert. Die synchronisierte Spielwelt folgt im nächsten Entwicklungsschritt.'));if(joined!==g.id)button('Wieder verbinden',()=>action({action:'join',id:g.id}),card)}
+   if(teacher)button('Partie abbrechen',()=>{if(confirm('Diese Partie wirklich abbrechen?'))action({action:'cancel',id:g.id,revision:g.revision})},card);
+  }
+  const history=el('section',undefined,'gs-card');history.append(el('h3','Vergangene Abenteuer'));body.append(history);
+  if(!(data.history||[]).length)history.append(el('p','Noch keine abgeschlossene Partie.'));
+  for(const h of data.history||[]){const section=el('div',undefined,'gs-team');section.append(el('strong',h.title),el('p',h.finishedAt?new Date(h.finishedAt).toLocaleDateString('de-CH'):''));for(const t of h.results||[])section.append(el('p',t.rank+'. '+t.animal+' – '+t.stars+' Sterne'));history.append(section)}
+ }
+ timer=setInterval(poll,8000);poll();
+}
+window.LernSafariParty={mount};
+})();

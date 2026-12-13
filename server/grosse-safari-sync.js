@@ -11,6 +11,8 @@ function gsSnapshot(v,c){
  const hit=Array.isArray(v.hit)?v.hit:[];if(hit.length>8||new Set(hit).size!==hit.length||hit.some(i=>!gsInt(i,0,teams.length-1)))throw Error('Ungültige Angriffsstatistik.');
  const s={round:v.round,activeTeam:v.activeTeam,turn:v.turn,phase:v.phase,starNode:v.starNode,serial:v.serial,teams,hit,last:v.last===true,gateOpen:v.gateOpen===true,bridgeOpen:v.bridgeOpen===true,bought:v.bought===true,shop:v.shop===true,used:v.used===true,double:v.double===true,remaining:gsInt(v.remaining,0,20)?v.remaining:0,discount:v.discount===5?5:0,mod:v.mod===2?2:0,duels:gsInt(v.duels,0,2)?v.duels:0,duelRound:gsInt(v.duelRound,0,12)?v.duelRound:0,miniPaid:v.miniPaid===true};
  if(v.banner&&typeof v.banner==='string')s.banner=v.banner.slice(0,180);
+ if(v.scene&&['event','duel','shop','mini'].includes(v.scene.kind))s.scene={kind:v.scene.kind,title:String(v.scene.title||'').slice(0,160),description:String(v.scene.description||'').slice(0,600)};
+ if(v.motion&&[v.motion.x,v.motion.y].every(Number.isFinite))s.motion={x:Math.max(0,Math.min(1920,v.motion.x)),y:Math.max(0,Math.min(1080,v.motion.y))};
  if(v.camera&&[v.camera.x,v.camera.y,v.camera.scale].every(Number.isFinite))s.camera={x:Math.max(0,Math.min(1920,v.camera.x)),y:Math.max(0,Math.min(1080,v.camera.y)),scale:Math.max(.1,Math.min(3,v.camera.scale))};
  if(v.decision){let d=v.decision;if(typeof d.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(d.id)||!gsInt(d.team,0,teams.length-1)||!Array.isArray(d.options)||!d.options.length||d.options.length>20||d.options.some(x=>typeof x!=='string'||x.length>150))throw Error('Ungültige Entscheidung.');s.decision={id:d.id,team:d.team,title:String(d.title||'').slice(0,150),options:d.options.slice()}}
  return s;
@@ -28,7 +30,7 @@ async function grosseSafariSyncRoute(req,env,path,origin){
  const publicState=()=>{const {checkpoint,...rest}=s;return rest};
  async function view(){
   const out={id:g.id,title:g.title,status:g.status,revision:g.revision,animals:c.animals,own,state:admin?s:publicState()};
-  if(!admin){const pub=out.state;out.state={round:pub.round,phase:pub.phase,activeTeam:pub.activeTeam,starNode:pub.starNode,gateOpen:pub.gateOpen,bridgeOpen:pub.bridgeOpen,last:pub.last,remaining:pub.remaining,team:pub.teams?.[own]||null,decision:pub.decision?.team===own?pub.decision:null};}
+  if(!admin){const pub=out.state;out.state={round:pub.round,phase:pub.phase,activeTeam:pub.activeTeam,starNode:pub.starNode,gateOpen:pub.gateOpen,bridgeOpen:pub.bridgeOpen,last:pub.last,remaining:pub.remaining,banner:pub.banner,scene:pub.scene,team:pub.teams?.[own]||null,decision:pub.decision?.team===own?pub.decision:null};}
   if(admin){out.counts=c.animals.map((_,i)=>Object.values(c.members).filter(x=>x===i).length);if(s.decision){out.request=await db.prepare("SELECT option_index FROM safari_party_requests WHERE game_id=? AND decision_id=? AND team_id=?").bind(g.id,s.decision.id,s.decision.team).first();}}
   else if(s.decision?.team===own)out.request=await db.prepare("SELECT option_index FROM safari_party_requests WHERE game_id=? AND decision_id=? AND team_id=?").bind(g.id,s.decision.id,own).first();
   return {game:out};

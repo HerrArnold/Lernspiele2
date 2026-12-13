@@ -20,13 +20,14 @@ async function grosseSafariSyncRoute(req,env,path,origin){
  const reply=(x,status=200)=>respond(x,status,origin),db=env.DB;
  const admin=await currentAdmin(req,env),user=admin?null:await currentUser(req,env);
  if(!admin&&(!user||user.role!=='child'))return reply({error:'Bitte anmelden.'},403);
- const g=await db.prepare("SELECT * FROM safari_party_games WHERE status='running' LIMIT 1").first();
+ const wanted=new URL(req.url).searchParams.get('id');
+ const g=wanted&&req.method==='GET'?await db.prepare("SELECT * FROM safari_party_games WHERE id=? AND status IN ('running','finished')").bind(wanted).first():await db.prepare("SELECT * FROM safari_party_games WHERE status='running' LIMIT 1").first();
  if(!g)return reply({game:null});
  const c=JSON.parse(g.config_json),s=JSON.parse(g.state_json),own=admin?null:(c.members[String(user.id)]??null);
  if(!admin&&own===null)return reply({game:null,excluded:true});
  const publicState=()=>{const {checkpoint,...rest}=s;return rest};
  async function view(){
-  const out={id:g.id,title:g.title,revision:g.revision,animals:c.animals,own,state:admin?s:publicState()};
+  const out={id:g.id,title:g.title,status:g.status,revision:g.revision,animals:c.animals,own,state:admin?s:publicState()};
   if(!admin){const pub=out.state;out.state={round:pub.round,phase:pub.phase,activeTeam:pub.activeTeam,starNode:pub.starNode,gateOpen:pub.gateOpen,bridgeOpen:pub.bridgeOpen,last:pub.last,remaining:pub.remaining,team:pub.teams?.[own]||null,decision:pub.decision?.team===own?pub.decision:null};}
   if(admin){out.counts=c.animals.map((_,i)=>Object.values(c.members).filter(x=>x===i).length);if(s.decision){out.request=await db.prepare("SELECT option_index FROM safari_party_requests WHERE game_id=? AND decision_id=? AND team_id=?").bind(g.id,s.decision.id,s.decision.team).first();}}
   else if(s.decision?.team===own)out.request=await db.prepare("SELECT option_index FROM safari_party_requests WHERE game_id=? AND decision_id=? AND team_id=?").bind(g.id,s.decision.id,own).first();

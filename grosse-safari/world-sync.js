@@ -2,8 +2,9 @@
 (()=>{
 'use strict';
 const params=new URLSearchParams(location.search),mode=params.get('mode'),id=params.get('id'),host=mode==='host';
-const apiURL='https://lernsafari-api.ergohd02.workers.dev/safari-party-sync';
-const token=sessionStorage.getItem('lernsafari-admin-token-v2');
+const test=params.get('env')==='test',scoped=test&&!host;
+const apiURL='https://lernsafari-api'+(test?'-test-v34':'')+'.ergohd02.workers.dev'+(scoped?'/safari-party-beamer':'/safari-party-sync');
+const token=sessionStorage.getItem(scoped?'gs-beamer:'+id:'lernsafari-admin-token-v2');
 const badge=document.createElement('div');badge.style.cssText='position:fixed;top:4px;right:5px;z-index:300;background:#342916;color:#fff5d7;padding:7px 12px;border-radius:8px;font:600 12px system-ui;max-width:45vw';badge.textContent='Verbindung …';document.body.append(badge);
 const blocker=document.createElement('div');blocker.style.cssText='position:fixed;inset:0;z-index:9999;background:#16291de8;color:white;display:grid;place-items:center;text-align:center;font:18px system-ui;padding:35px';const notice=document.createElement('div');blocker.append(notice);document.body.append(blocker);
 function block(message,reload=true){blocker.style.display='grid';notice.replaceChildren();const p=document.createElement('p');p.textContent=message;notice.append(p);if(reload){const b=document.createElement('button');b.textContent='Spielstand neu laden';b.onclick=()=>location.reload();notice.append(b)}}
@@ -23,7 +24,7 @@ let revision=-1,decision=null,applyRequest=null,requestShown='',lastSent='',last
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('grosse-safari:'+id):null;
 async function api(payload){
  if(!host&&payload)throw Error('Beamer ist schreibgeschützt.');
- const headers={'X-Safari-Admin':token,Accept:'application/json'};if(payload)headers['Content-Type']='application/json';
+ const headers={...(scoped?{Authorization:'Bearer '+token}:{'X-Safari-Admin':token}),Accept:'application/json'};if(payload)headers['Content-Type']='application/json';
  const r=await fetch(apiURL+(payload?'':'?id='+encodeURIComponent(id)),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify(payload):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Serverfehler');return x;
 }
 function fail(e){if(!host){badge.textContent='Beamer · Verbindung unterbrochen – neuer Versuch …';return;}stopped=true;remote.hidden=true;block('Verbindung unterbrochen: '+e.message+' . Es wird nicht weitergespielt. Beim Neuladen wird der letzte bestätigte Speicherpunkt verwendet.');}
@@ -125,7 +126,7 @@ async function tick(){
    requestPanel(x.game.request);badge.textContent='Flamingo · verbunden · v'+revision;
   }else{
    const x=await api();if(x.game?.id!==id)throw Error('Die Partie ist nicht mehr verfügbar.');
-   if(x.game.revision!==revision){revision=x.game.revision;restore(publicSnapshot(x.game.state),null);}
+   if(x.game.revision!==revision){restore(publicSnapshot(x.game.state),null);revision=x.game.revision;}
    badge.textContent='Beamer · '+(x.game.status==='finished'?'Partie beendet':'verbunden');
    if(x.game.status==='finished')stopped=true;
   }
@@ -133,7 +134,7 @@ async function tick(){
 }
 async function start(){
  try{
-  const x=await api();if(x.game?.id!==id||x.game.own!==null)throw Error('Keine berechtigte Flamingo-Sitzung.');
+  const x=await api();if(x.game?.id!==id||(!scoped&&x.game.own!==null))throw Error('Keine berechtigte Flamingo-Sitzung.');
   config=x.game;revision=config.revision;const s=config.state;checkpoint=s.checkpoint;
   if(host&&config.status==='finished'){block('Die Partie ist bereits abgeschlossen.',false);return;}
   // All group changes stay in the authenticated lobby.

@@ -10,13 +10,23 @@ function block(message,reload=true){blocker.style.display='grid';notice.replaceC
 block('Spielstand wird geladen …',false);
 const remote=document.createElement('div');remote.style.cssText='position:fixed;left:10px;bottom:10px;z-index:250;max-width:min(420px,85vw);background:#fff1ca;color:#432b11;border:2px solid #be9550;border-radius:12px;padding:10px;font:14px system-ui;box-shadow:0 5px 18px #0004';remote.hidden=true;document.body.append(remote);
 const copy=x=>JSON.parse(JSON.stringify(x));
+// Explicit projection: no decisions, requests, checkpoints, account IDs or item inventories.
+function publicSnapshot(s){
+ const out={};
+ for(const k of ['round','turn','activeTeam','phase','starNode','serial','last','gateOpen','bridgeOpen','remaining','banner','miniPaid'])if(s[k]!==undefined)out[k]=s[k];
+ out.teams=s.teams.map(t=>({id:t.id,animal:t.animal,node:t.node,coins:t.coins,stars:t.stars,items:[]}));
+ for(const k of ['camera','motion'])if(s[k])out[k]={x:s[k].x,y:s[k].y,...(k==='camera'?{scale:s[k].scale}:{})};
+ if(s.scene)out.scene={kind:s.scene.kind,title:s.scene.title,description:s.scene.description};
+ return out;
+}
 let revision=-1,decision=null,applyRequest=null,requestShown='',lastSent='',lastSave='',stopped=false,working=false,config=null,checkpoint=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('grosse-safari:'+id):null;
 async function api(payload){
+ if(!host&&payload)throw Error('Beamer ist schreibgeschützt.');
  const headers={'X-Safari-Admin':token,Accept:'application/json'};if(payload)headers['Content-Type']='application/json';
  const r=await fetch(apiURL+(payload?'':'?id='+encodeURIComponent(id)),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify(payload):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Serverfehler');return x;
 }
-function fail(e){stopped=true;remote.hidden=true;block('Verbindung unterbrochen: '+e.message+' . Es wird nicht weitergespielt. Beim Neuladen wird der letzte bestätigte Speicherpunkt verwendet.');}
+function fail(e){if(!host){badge.textContent='Beamer · Verbindung unterbrochen – neuer Versuch …';return;}stopped=true;remote.hidden=true;block('Verbindung unterbrochen: '+e.message+' . Es wird nicht weitergespielt. Beim Neuladen wird der letzte bestätigte Speicherpunkt verwendet.');}
 const publicPanel=document.createElement('section');publicPanel.style.cssText='position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:250;width:min(620px,85vw);background:#fff4d5ee;color:#4a321b;border:3px solid #b88c48;border-radius:18px;padding:20px;text-align:center;box-shadow:0 8px 30px #0005;font:600 20px system-ui;pointer-events:none';publicPanel.hidden=true;document.body.append(publicPanel);
 function publicScene(){
  if(!$('eventScene').hidden)return {kind:'event',title:$('eventTitle').textContent,description:$('eventDescription').textContent};
@@ -79,6 +89,21 @@ function requestPanel(req){
  remote.replaceChildren();let p=document.createElement('p');p.textContent=teams[decision.team]?name(teams[decision.team])+': '+decision.options[req.option_index]:decision.options[req.option_index];remote.append(p);
  const b=document.createElement('button');b.textContent='Anfrage bestätigen';b.onclick=()=>{b.disabled=true;applyRequest?.(req.option_index);};const skip=document.createElement('button');skip.textContent='Nicht übernehmen';skip.onclick=()=>remote.hidden=true;remote.append(b,skip);remote.hidden=false;
 }
+function displayControls(){
+ const button=document.createElement('button');
+ button.style.cssText='position:fixed;bottom:10px;right:10px;z-index:10001;padding:10px 15px;font:600 14px system-ui;border-radius:9px;cursor:pointer';
+ if(host){button.textContent='Beameransicht in neuem Tab öffnen';button.onclick=()=>{const u=new URL(location.href);u.searchParams.set('mode','beamer');if(!window.open(u.href,'gs-beamer-'+id))alert('Bitte Pop-ups erlauben.');};}
+ else{
+ button.textContent='Vollbild';button.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{badge.textContent='Vollbild nicht verfügbar';}};
+ document.addEventListener('fullscreenchange',()=>button.textContent=document.fullscreenElement?'Vollbild verlassen':'Vollbild');
+ // Block all original interaction, including keyboard shortcuts, without blocking the display control.
+ for(const type of ['click','pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','wheel','keydown','keyup','submit']){
+ document.addEventListener(type,e=>{if(e.target===button||button.contains(e.target))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();},{capture:true,passive:false});
+ }
+ document.querySelectorAll('button,input,select,textarea,a[href]').forEach(e=>{e.tabIndex=-1;if('disabled' in e)e.disabled=true;});
+ }
+ document.body.append(button);
+}
 function stable(s){return !busy&&!state.moving&&!pending&&(!decision||decision.title==='Item einsetzen?')&&['ready','minigame','ended'].includes(s.phase);}
 async function tick(){
  if(stopped||working)return;working=true;
@@ -88,7 +113,7 @@ async function tick(){
    const s=capture(),isStable=stable(s),forSave=copy(s);if(isStable)delete forSave.decision;
    // Do not repeat payouts after reconnect. An unfinished minigame restarts locally.
    const sig=JSON.stringify(s),ss=JSON.stringify(forSave);
-   if(channel)channel.postMessage({id,s});
+   if(channel)channel.postMessage({id,s:publicSnapshot(s)});
    if(sig!==lastSent||isStable&&ss!==lastSave){
     if(isStable&&decision?.title==='Item einsetzen?'){ // checkpoint without optional request, then publish it for the group
       if(ss!==lastSave){const r=await api({action:'publish',id,revision,state:forSave,stable:true});revision=r.revision;lastSave=ss;}
@@ -100,7 +125,7 @@ async function tick(){
    requestPanel(x.game.request);badge.textContent='Flamingo · verbunden · v'+revision;
   }else{
    const x=await api();if(x.game?.id!==id)throw Error('Die Partie ist nicht mehr verfügbar.');
-   if(x.game.revision!==revision){revision=x.game.revision;restore(x.game.state,x.game.counts);}
+   if(x.game.revision!==revision){revision=x.game.revision;restore(publicSnapshot(x.game.state),null);}
    badge.textContent='Beamer · '+(x.game.status==='finished'?'Partie beendet':'verbunden');
    if(x.game.status==='finished')stopped=true;
   }
@@ -115,13 +140,13 @@ async function start(){
   for(const key of ['btnGameMode','btnReset','btnApplyGroups','groupCount','groupChoices','btnMove','targetSelect','btnGate','btnBridge']){const e=$(key);if(e){e.hidden=true;e.disabled=true;}}
   if(host){const incomplete=checkpoint&&(['moving','finale'].includes(s.phase)||s.decision&&s.decision.title!=='Item einsetzen?');if(incomplete&&!confirm('Der letzte Zug war noch nicht vollständig abgeschlossen. Möchtest du den letzten bestätigten Speicherpunkt laden?')){block('Spielstart abgebrochen. Der gespeicherte Stand bleibt erhalten.');return;}restore(checkpoint||s,config.counts,true);}
   else{
-   restore(s,config.counts,true);
+   restore(publicSnapshot(s),null,true);
    const css=document.createElement('style');css.textContent='.turnDock,#decision,#roundPanel,#miniScene,#miniPrep,#shopScene,#duelScene,#eventScene,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
    document.addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.key.toLowerCase()==='f'&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()},true);
-   if(channel)channel.onmessage=e=>{if(e.data?.id===id&&e.data.s&&!stopped)restore(e.data.s,config.counts);};
+   if(channel)channel.onmessage=e=>{if(e.data?.id===id&&e.data.s&&!stopped)restore(publicSnapshot(e.data.s),null);};
    overview();
   }
-  if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);if(host&&channel)setInterval(()=>{if(!stopped&&state.moving)channel.postMessage({id,s:capture()});},120);
+  displayControls();if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);if(host&&channel)setInterval(()=>{if(!stopped&&state.moving)channel.postMessage({id,s:publicSnapshot(capture())});},120);
  }catch(e){fail(e)}
 }
 start();

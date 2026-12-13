@@ -17,9 +17,17 @@ async function api(payload){
  const r=await fetch(apiURL+(payload?'':'?id='+encodeURIComponent(id)),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify(payload):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Serverfehler');return x;
 }
 function fail(e){stopped=true;remote.hidden=true;block('Verbindung unterbrochen: '+e.message+' . Es wird nicht weitergespielt. Beim Neuladen wird der letzte bestätigte Speicherpunkt verwendet.');}
+const publicPanel=document.createElement('section');publicPanel.style.cssText='position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:250;width:min(620px,85vw);background:#fff4d5ee;color:#4a321b;border:3px solid #b88c48;border-radius:18px;padding:20px;text-align:center;box-shadow:0 8px 30px #0005;font:600 20px system-ui;pointer-events:none';publicPanel.hidden=true;document.body.append(publicPanel);
+function publicScene(){
+ if(!$('eventScene').hidden)return {kind:'event',title:$('eventTitle').textContent,description:$('eventDescription').textContent};
+ if(!$('duelScene').hidden)return {kind:'duel',title:$('duelTitle').textContent,description:$('duelRules').textContent};
+ if(!$('shopScene').hidden)return {kind:'shop',title:$('shopTitle').textContent,description:'Die Gruppe entscheidet, ob sie einen Gegenstand kauft.'};
+ if(game.phase==='minigame'&&!mini?.paid)return {kind:'mini',title:minigames[game.round-1],description:miniDefs[game.round-1].rules};
+ return null;
+}
 function capture(){
  const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:$('turnBanner').textContent.slice(0,180),camera:{...state.camera},decision};
- return snap;
+ snap.scene=publicScene();if(state.moving)snap.motion={x:actor().x,y:actor().y};return snap;
 }
 function restore(s,counts,initial=false){
  if(initial){rebuildTeams(config.animals.map(n=>animalCatalog.find(a=>a.name===n).id));resetGame();}
@@ -31,6 +39,7 @@ function restore(s,counts,initial=false){
  if(state.bridgeOpen!==!!s.bridgeOpen||initial){state.bridgeOpen=!!s.bridgeOpen;updateBridgeVisual(state.bridgeOpen?1:0);if(bridgeMarker)bridgeMarker.hidden=state.bridgeOpen;}
  arrangeTeams();drawTeams();updateStatuses();if(s.camera&&!host){state.followFigure=false;state.camera={x:s.camera.x,y:s.camera.y,scale:Math.max(fitScale(),s.camera.scale)};applyCamera()}
  if(host&&initial){if(game.phase==='minigame'){miniInit();if(s.miniPaid){mini.paid=true;$('miniScene').hidden=true;$('roundPanel').hidden=false;renderAfterGame();}else renderRoundPanel();}else if(game.phase==='ended'){block('Die Partie ist abgeschlossen. Die Ergebnisse sind im Baobab-Archiv gespeichert.',false);return;}else overview();}
+ if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=!s.scene;if(s.scene){const h=document.createElement('strong'),p=document.createElement('p');h.textContent=s.scene.title;p.textContent=s.scene.description;publicPanel.replaceChildren(h,p);}}
  if(!host&&s.banner&&badge.dataset.banner!==s.banner){badge.dataset.banner=s.banner;showTurn(s.banner);}
  if(!host&&s.phase==='ended'){showTurn('Die Safari ist geschafft!',s.teams.slice().sort((a,b)=>b.stars-a.stars||b.coins-a.coins).map(t=>t.animal+' ★ '+t.stars).join(' · '));}
 }
@@ -104,7 +113,7 @@ async function start(){
   if(host&&config.status==='finished'){block('Die Partie ist bereits abgeschlossen.',false);return;}
   // All group changes stay in the authenticated lobby.
   for(const key of ['btnGameMode','btnReset','btnApplyGroups','groupCount','groupChoices','btnMove','targetSelect','btnGate','btnBridge']){const e=$(key);if(e){e.hidden=true;e.disabled=true;}}
-  if(host){restore(checkpoint||s,config.counts,true);if(checkpoint&&s.phase!==checkpoint.phase||checkpoint&&s.remaining!==checkpoint.remaining)badge.textContent='Letzter bestätigter Speicherpunkt geladen';}
+  if(host){const incomplete=checkpoint&&(['moving','finale'].includes(s.phase)||s.decision&&s.decision.title!=='Item einsetzen?');if(incomplete&&!confirm('Der letzte Zug war noch nicht vollständig abgeschlossen. Möchtest du den letzten bestätigten Speicherpunkt laden?')){block('Spielstart abgebrochen. Der gespeicherte Stand bleibt erhalten.');return;}restore(checkpoint||s,config.counts,true);}
   else{
    restore(s,config.counts,true);
    const css=document.createElement('style');css.textContent='.turnDock,#decision,#roundPanel,#miniScene,#miniPrep,#shopScene,#duelScene,#eventScene,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
@@ -112,7 +121,7 @@ async function start(){
    if(channel)channel.onmessage=e=>{if(e.data?.id===id&&e.data.s&&!stopped)restore(e.data.s,config.counts);};
    overview();
   }
-  if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);
+  if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);if(host&&channel)setInterval(()=>{if(!stopped&&state.moving)channel.postMessage({id,s:capture()});},120);
  }catch(e){fail(e)}
 }
 start();

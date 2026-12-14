@@ -28,8 +28,10 @@ function hydrate(root){
  if(!root.isConnected)return;
  root.querySelectorAll('[data-gs-animal]').forEach(e=>setImage(e,a.animals[e.dataset.gsAnimal]));
  root.querySelectorAll('[data-gs-item]').forEach(e=>setImage(e,a.items[+e.dataset.gsItem]));
- root.querySelectorAll('[data-gs-scene]').forEach(e=>{const title=e.dataset.gsScene,k=events[title]??names.indexOf(title);if(k==='water')water().then(src=>setImage(e,src));else setImage(e,typeof k==='number'?a.items[k]:a.merchants[k]);});
- root.querySelectorAll('[data-gs-choice]').forEach(e=>{const label=e.dataset.gsChoice;const k=names.findIndex(n=>label.includes(n));if(k>=0){const img=document.createElement('img');img.alt='';setImage(img,a.items[k]);e.prepend(img);e.title=descriptions[k];}});
+ root.querySelectorAll('[data-gs-scene]').forEach(e=>{const title=e.dataset.gsScene,k=events[title]??(title.includes('Rafiki')&&title.includes('laden')?'Rafiki':title.includes('Basar')?'Timon':names.indexOf(title));if(k==='water')water().then(src=>setImage(e,src));else setImage(e,typeof k==='number'?a.items[k]:a.merchants[k]);});
+ root.querySelectorAll('[data-gs-merchant]').forEach(e=>setImage(e,a.merchants[e.dataset.gsMerchant]));
+ root.querySelectorAll('[data-gs-choice]').forEach(e=>{const label=e.dataset.gsChoice;const k=names.findIndex(n=>label.includes(n));if(k>=0&&!e.querySelector('img')){const img=document.createElement('img');img.alt='';setImage(img,a.items[k]);e.prepend(img);e.title=descriptions[k];}});
+ delete root.dataset.gsArtUnavailable;
  }).catch(()=>{if(root.isConnected)root.dataset.gsArtUnavailable='true'});
 }
 window.GrosseSafariArt={hydrate,names,prices,descriptions};

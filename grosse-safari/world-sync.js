@@ -5,7 +5,7 @@ const params=new URLSearchParams(location.search),mode=params.get('mode'),id=par
 const test=params.get('env')==='test',scoped=test&&!host;
 const apiURL='https://lernsafari-api'+(test?'-test-v34':'')+'.ergohd02.workers.dev'+(scoped?'/safari-party-beamer':'/safari-party-sync');
 const token=sessionStorage.getItem(scoped?'gs-beamer:'+id:'lernsafari-admin-token-v2');
-const badge=document.createElement('div');badge.style.cssText='position:fixed;top:4px;right:5px;z-index:300;background:#342916;color:#fff5d7;padding:7px 12px;border-radius:8px;font:600 12px system-ui;max-width:45vw';badge.textContent='Verbindung …';document.body.append(badge);
+const badge=document.createElement('div');badge.style.cssText='position:fixed;bottom:4px;left:5px;z-index:300;background:#342916;color:#fff5d7;padding:7px 12px;border-radius:8px;font:600 12px system-ui;max-width:45vw';badge.textContent='Verbindung …';document.body.append(badge);
 const blocker=document.createElement('div');blocker.style.cssText='position:fixed;inset:0;z-index:9999;background:#16291de8;color:white;display:grid;place-items:center;text-align:center;font:18px system-ui;padding:35px';const notice=document.createElement('div');blocker.append(notice);document.body.append(blocker);
 function block(message,reload=true){blocker.style.display='grid';notice.replaceChildren();const p=document.createElement('p');p.textContent=message;notice.append(p);if(reload){const b=document.createElement('button');b.textContent='Spielstand neu laden';b.onclick=()=>location.reload();notice.append(b)}}
 block('Spielstand wird geladen …',false);
@@ -36,8 +36,44 @@ function publicScene(){
  if(game.phase==='minigame'&&!mini?.paid)return {kind:'mini',title:minigames[game.round-1],description:miniDefs[game.round-1].rules};
  return null;
 }
+// Public scenes are reconstructed from local, trusted artwork, never remote HTML.
+const displayStyle=document.createElement('style');displayStyle.textContent=`
+.turnbanner.flash{background:#302819f5;color:#fff7dd;border:2px solid #e9c574;border-radius:16px;padding:12px 24px;box-shadow:0 4px 16px #0008;text-shadow:none;display:grid;gap:6px;text-align:center;max-width:85vw}
+.turnbanner strong,.turnbanner small{display:block;color:#fff7dd;text-shadow:none;line-height:1.2}
+.field.starspot{outline:4px solid #fff3a0;box-shadow:0 0 12px 6px #ffdd42,0 0 28px 12px #ffc40080!important;z-index:8}
+.field.starspot::after{font-size:42px!important;right:-20px!important;top:-35px!important;color:#ffdf45!important;text-shadow:0 2px 2px #533000,0 0 9px #fff!important;filter:drop-shadow(0 0 6px #ffcf24)}
+body.gs-beamer .gamebar .gamebuttons{visibility:hidden}body.gs-beamer .roundhud{gap:9px}body.gs-beamer #starInfo{opacity:1}
+#gs-public-scene{position:fixed;inset:0;z-index:280;background:#172819a8;display:grid;place-items:center;padding:24px;pointer-events:none}
+#gs-public-scene[hidden]{display:none!important}
+#gs-public-scene .gs-screen-card{width:min(1050px,94vw);max-height:91vh;overflow:hidden;box-sizing:border-box;background:linear-gradient(135deg,#235537,#102f23);color:#fff5cc;border:3px solid #e7c84e;border-radius:28px;padding:clamp(16px,3vw,36px);text-align:center;box-shadow:0 12px 50px #0008}
+#gs-public-scene .gs-screen-card[data-tone="purple"]{background:linear-gradient(135deg,#563c73,#2e244b)}
+#gs-public-scene .gs-screen-card[data-tone="shop"]{background:linear-gradient(135deg,#765020,#392a1c)}
+#gs-public-scene h2{font-size:clamp(26px,4vw,56px);margin:12px 0;color:inherit}#gs-public-scene p{font-size:clamp(17px,2.1vw,29px);margin:8px 0;line-height:1.25}#gs-public-scene .gs-screen-art{display:block;height:min(30vh,280px);max-width:85%;object-fit:contain;margin:12px auto}
+#gs-public-scene .gs-screen-goods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}#gs-public-scene .gs-screen-good{background:#fff6dc;color:#4e341b;border-radius:14px;padding:10px;display:grid;gap:7px;align-content:start}
+#gs-public-scene .gs-screen-good img{height:min(13vh,100px);width:100%;object-fit:contain}#gs-public-scene .gs-screen-good strong{font-size:clamp(14px,1.65vw,23px)}#gs-public-scene .gs-screen-good small{font-size:clamp(11px,1.15vw,16px);line-height:1.2}
+`;document.head.append(displayStyle);
+const screen=document.createElement('div');screen.id='gs-public-scene';screen.hidden=true;document.body.append(screen);
+let screenKey='';
+function renderPublicScene(scene){
+ const key=JSON.stringify([scene,activeTeam,state.gateOpen,state.bridgeOpen]);if(key===screenKey)return;screenKey=key;screen.replaceChildren();screen.hidden=!scene;if(!scene)return;
+ const card=document.createElement('section');card.className='gs-screen-card';screen.append(card);
+ const add=(tag,value,parent=card)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e};
+ const art=(src,parent=card)=>{if(!src)return;const img=document.createElement('img');img.src=src;img.alt='';img.className='gs-screen-art';parent.append(img)};
+ const ev=Object.entries(eventCatalogue).flatMap(([field,list])=>list.map(e=>({field,e}))).find(x=>x.e.name===scene.title);
+ card.dataset.tone=scene.kind==='shop'?'shop':ev?.field||'green';
+ add('strong',scene.kind==='shop'?'SHOP':scene.kind==='event'?(ev?.field==='green'?'GLÜCKSFELD':'SAFARI-EREIGNIS'):scene.kind==='duel'?'SAFARI-DUELL':'GROSSE SAFARI');
+ add('p',name(actor()));
+ if(ev)art(eventArt(ev.e));else if(scene.kind==='duel')art(animalCatalog[actor().animal].src);
+ if(scene.kind==='shop')art(merchantArt[scene.title.includes('Rafiki')?'Rafiki':'Pumbaa']);
+ add('h2',scene.title);add('p',scene.description);
+ if(scene.kind==='shop'){
+ const stock=(scene.title.includes('Rafiki')?[0,1,2,3]:[4,5,6,7]).filter(k=>k!==3||!state.gateOpen||!state.bridgeOpen);
+ const goods=document.createElement('div');goods.className='gs-screen-goods';card.append(goods);
+ for(const k of stock){const tile=document.createElement('div');tile.className='gs-screen-good';goods.append(tile);art(itemArt[k],tile);add('strong',items[k][0],tile);add('strong','🪙 '+items[k][1],tile);add('small',itemDescriptions[k],tile);}
+ }
+}
 function capture(){
- const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:$('turnBanner').textContent.slice(0,180),camera:{...state.camera},decision};
+ const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:[...$('turnBanner').children].map(e=>e.textContent.trim()).filter(Boolean).join(' · ').slice(0,180),camera:{...state.camera},decision};
  snap.scene=publicScene();if(state.moving)snap.motion={x:actor().x,y:actor().y};return snap;
 }
 function restore(s,counts,initial=false){
@@ -50,7 +86,7 @@ function restore(s,counts,initial=false){
  if(state.bridgeOpen!==!!s.bridgeOpen||initial){state.bridgeOpen=!!s.bridgeOpen;updateBridgeVisual(state.bridgeOpen?1:0);if(bridgeMarker)bridgeMarker.hidden=state.bridgeOpen;}
  arrangeTeams();drawTeams();updateStatuses();if(s.camera&&!host){state.followFigure=false;state.camera={x:s.camera.x,y:s.camera.y,scale:Math.max(fitScale(),s.camera.scale)};applyCamera()}
  if(host&&initial){if(game.phase==='minigame'){miniInit();if(s.miniPaid){mini.paid=true;$('miniScene').hidden=true;$('roundPanel').hidden=false;renderAfterGame();}else renderRoundPanel();}else if(game.phase==='ended'){block('Die Partie ist abgeschlossen. Die Ergebnisse sind im Baobab-Archiv gespeichert.',false);return;}else overview();}
- if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=!s.scene;if(s.scene){const h=document.createElement('strong'),p=document.createElement('p');h.textContent=s.scene.title;p.textContent=s.scene.description;publicPanel.replaceChildren(h,p);}}
+ if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=true;renderPublicScene(s.scene);}
  if(!host&&s.banner&&badge.dataset.banner!==s.banner){badge.dataset.banner=s.banner;showTurn(s.banner);}
  if(!host&&s.phase==='ended'){showTurn('Die Safari ist geschafft!',s.teams.slice().sort((a,b)=>b.stars-a.stars||b.coins-a.coins).map(t=>t.animal+' ★ '+t.stars).join(' · '));}
 }
@@ -141,7 +177,7 @@ async function start(){
   for(const key of ['btnGameMode','btnReset','btnApplyGroups','groupCount','groupChoices','btnMove','targetSelect','btnGate','btnBridge']){const e=$(key);if(e){e.hidden=true;e.disabled=true;}}
   if(host){const incomplete=checkpoint&&(['moving','finale'].includes(s.phase)||s.decision&&s.decision.title!=='Item einsetzen?');if(incomplete&&!confirm('Der letzte Zug war noch nicht vollständig abgeschlossen. Möchtest du den letzten bestätigten Speicherpunkt laden?')){block('Spielstart abgebrochen. Der gespeicherte Stand bleibt erhalten.');return;}restore(checkpoint||s,config.counts,true);}
   else{
-   restore(publicSnapshot(s),null,true);
+   document.body.classList.add('gs-beamer');restore(publicSnapshot(s),null,true);
    const css=document.createElement('style');css.textContent='.turnDock,#decision,#roundPanel,#miniScene,#miniPrep,#shopScene,#duelScene,#eventScene,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
    document.addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.key.toLowerCase()==='f'&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()},true);
    if(channel)channel.onmessage=e=>{if(e.data?.id===id&&e.data.s&&!stopped)restore(publicSnapshot(e.data.s),null);};

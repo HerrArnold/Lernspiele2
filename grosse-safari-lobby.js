@@ -35,7 +35,7 @@ function mount(root,role,options={}){
   if(teacher&&g?.status==='lobby'&&(!draft||(!dirty&&draft.revision!==g.revision)))draft={id:g.id,revision:g.revision,animals:g.animals.slice(),members:{...g.members}};
   if(dirty&&!force){status.textContent='Ungespeicherte Änderungen';return}
   const key=JSON.stringify([g,data.history,data.roster,joined,draft,data.sync]);
-  if(!force&&key===renderKey)return;renderKey=key;body.replaceChildren();
+  if(!force&&key===renderKey)return;renderKey=key;const openItems=[...body.querySelectorAll('.gs-slot details')].map(e=>e.open);body.replaceChildren();
   if(!archiveOnly){
   const card=el('section',undefined,'gs-card');body.append(card);
   if(!g){card.append(el('h3','Aktuell keine offene Partie'));
@@ -62,7 +62,7 @@ function mount(root,role,options={}){
     (g.state?.teams||[]).forEach(t=>{const x=el('div',undefined,'gs-team');x.append(el('strong',t.animal),el('p','Sterne: '+t.stars+' · Münzen: '+t.coins),el('p',(data.roster||[]).filter(u=>g.members[u.id]===t.id).map(u=>u.username).join(', ')));grid.append(x)});
     card.append(el('p','Die Partie ist zentral gespeichert. Öffne zuerst die Beameransicht in einem neuen Tab. Verschiebe diesen auf den Beamer und starte die Spielleitung hier. Entwicklungsstand: Minispiele werden noch lokal durch den Flamingo gesteuert.'));
     const testBackend=String(window.LERNSAFARI_BACKEND_URL||'').replace(/\/+$/,'')==='https://lernsafari-api-test-v34.ergohd02.workers.dev';
-    const url=mode=>'grosse-safari/world.html?mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
+    const url=mode=>'grosse-safari/world.html?v=20261214-board&mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
     button('Spielleitung in diesem Tab öffnen',()=>location.assign(url('host')),card);
     button('Beameransicht in neuem Tab öffnen',()=>{if(!window.open(url('beamer'),'gs-beamer-'+g.id))updateStatus('Bitte Pop-ups für diese Seite erlauben.');},card);
    }else if(g.status==='lobby'){
@@ -76,11 +76,12 @@ function mount(root,role,options={}){
     const hero=el('div',undefined,'gs-hero');const portrait=el('img');portrait.alt=g.animals[g.own];portrait.dataset.gsAnimal=g.animals[g.own];hero.append(portrait,el('span','GRUPPE '+(g.own+1)),el('h3',g.animals[g.own]));card.append(hero);
     const stats=el('div',undefined,'gs-stats');for(const [icon,value,label] of [['★',t?.stars??0,'Sterne'],['🪙',t?.coins??10,'Münzen'],['📍',t?.node||'Start','Position']]){const tile=el('div');tile.append(el('span',icon,'gs-stat-icon'),el('strong',String(value)),el('small',label));stats.append(tile)}card.append(stats);
     const bag=t?.items||[];card.append(el('h3','Eure Item-Tasche · '+bag.length+'/3'));const slots=el('div',undefined,'gs-slots');
-    for(let i=0;i<3;i++){const slot=el('div',undefined,'gs-slot');if(bag[i]!==undefined){const k=typeof bag[i]==='number'?bag[i]:bag[i].k;const img=el('img');img.dataset.gsItem=String(k);img.alt='';const info=el('details');const summary=el('summary','Item');summary.dataset.gsItemName=String(k);const desc=el('p');desc.dataset.gsItemDesc=String(k);info.append(summary,desc);slot.append(img,info)}else slot.append(el('strong','＋'),el('small','Freier Platz'));slots.append(slot)}card.append(slots);
+    for(let i=0;i<3;i++){const slot=el('div',undefined,'gs-slot');if(bag[i]!==undefined){const k=typeof bag[i]==='number'?bag[i]:bag[i].k;const img=el('img');img.dataset.gsItem=String(k);img.alt='';const info=el('details');info.open=!!openItems[i];const summary=el('summary','Item');summary.dataset.gsItemName=String(k);const desc=el('p');desc.dataset.gsItemDesc=String(k);info.append(summary,desc);slot.append(img,info)}else slot.append(el('strong','＋'),el('small','Freier Platz'));slots.append(slot)}card.append(slots);
     const active=synced?.activeTeam===g.own;const panel=el('section',undefined,'gs-action '+(active?'gs-active':'gs-wait'));const scene=synced?.scene,d=synced?.decision;
     panel.append(el('h3',scene?.title||d?.title||(active?'Ihr seid an der Reihe!':'Wartet kurz')));
     if(scene){const art=el('img');art.dataset.gsScene=scene.title;art.alt='';panel.append(art,el('p',scene.description))}else if(!d)panel.append(el('p',synced?.phase==='minigame'?'Macht euch bereit!':active?'Würfelt mit dem grossen Würfel.':'Eine andere Gruppe ist dran.'));
-    if(d){const r=data.sync.request;if(r)panel.append(el('p','Ausgewählt: '+d.options[r.option_index]+' · Flamingo bestätigt.'));else d.options.forEach((label,i)=>button(label,async()=>{if(busy)return;busy=true;try{const x=await api({action:'request',id:g.id,decision:d.id,option:i},'/safari-party-sync');data.sync=x.game;renderKey='';render();updateStatus('Anfrage gesendet.');}catch(e){updateStatus(e.message)}finally{busy=false}},panel));}card.append(panel);
+    if(d){const r=data.sync?.request;if(r)panel.append(el('p','Ausgewählt: '+d.options[r.option_index]+' · Flamingo bestätigt.'));else d.options.forEach((label,i)=>{const choice=button(label,async()=>{if(busy)return;busy=true;try{const x=await api({action:'request',id:g.id,decision:d.id,option:i},'/safari-party-sync');data.sync=x.game;renderKey='';render();updateStatus('Anfrage gesendet.');}catch(e){updateStatus(e.message)}finally{busy=false}},panel);choice.dataset.gsChoice=label;});}card.append(panel);
+    if(scene?.kind==='shop'){const stock=(scene.title.includes('Rafiki')?[0,1,2,3]:[4,5,6,7]).filter(k=>k!==3||!synced.gateOpen||!synced.bridgeOpen);const goods=el('div',undefined,'gs-slots');for(const k of stock){const tile=el('div',undefined,'gs-slot');const image=el('img');image.dataset.gsItem=String(k);image.alt='';const label=el('strong');label.dataset.gsItemName=String(k);const desc=el('small');desc.dataset.gsItemDesc=String(k);tile.append(image,label,el('b','🪙 '+(window.GrosseSafariArt?.prices[k]??'')),desc);goods.append(tile)}card.append(goods);}
     window.GrosseSafariArt?.hydrate(card);
     if(joined!==g.id)button('Wieder verbinden',()=>action({action:'join',id:g.id}),card)
    }

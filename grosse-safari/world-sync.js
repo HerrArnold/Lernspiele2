@@ -17,7 +17,7 @@ function publicSnapshot(s){
  for(const k of ['round','turn','activeTeam','phase','starNode','serial','last','gateOpen','bridgeOpen','remaining','banner','miniPaid'])if(s[k]!==undefined)out[k]=s[k];
  out.teams=s.teams.map(t=>({id:t.id,animal:t.animal,node:t.node,coins:t.coins,stars:t.stars,items:[]}));
  for(const k of ['camera','motion'])if(s[k])out[k]={x:s[k].x,y:s[k].y,...(k==='camera'?{scale:s[k].scale}:{})};
- if(s.scene)out.scene={kind:s.scene.kind,title:s.scene.title,description:s.scene.description};
+ if(s.scene){out.scene={kind:s.scene.kind,title:s.scene.title,description:s.scene.description};if(s.scene.kind==='duel'&&Array.isArray(s.scene.participants))out.scene.participants=s.scene.participants.filter(n=>typeof n==='string'&&s.teams.some(t=>t.animal===n)).slice(0,2);}
  return out;
 }
 let revision=-1,decision=null,applyRequest=null,requestShown='',lastSent='',lastSave='',stopped=false,working=false,config=null,checkpoint=null;
@@ -31,7 +31,7 @@ function fail(e){if(!host){badge.textContent='Beamer · Verbindung unterbrochen 
 const publicPanel=document.createElement('section');publicPanel.style.cssText='position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:250;width:min(620px,85vw);background:#fff4d5ee;color:#4a321b;border:3px solid #b88c48;border-radius:18px;padding:20px;text-align:center;box-shadow:0 8px 30px #0005;font:600 20px system-ui;pointer-events:none';publicPanel.hidden=true;document.body.append(publicPanel);
 function publicScene(){
  if(!$('eventScene').hidden)return {kind:'event',title:$('eventTitle').textContent,description:$('eventDescription').textContent};
- if(!$('duelScene').hidden)return {kind:'duel',title:$('duelTitle').textContent,description:$('duelRules').textContent};
+ if(!$('duelScene').hidden)return {kind:'duel',title:$('duelTitle').textContent,description:$('duelRules').textContent,participants:[$('duelA').textContent,$('duelB').textContent]};
  if(!$('shopScene').hidden)return {kind:'shop',title:$('shopTitle').textContent,description:'Die Gruppe entscheidet, ob sie einen Gegenstand kauft.'};
  if(game.phase==='minigame'&&!mini?.paid)return {kind:'mini',title:minigames[game.round-1],description:miniDefs[game.round-1].rules};
  return null;
@@ -49,7 +49,7 @@ body.gs-beamer .gamebar .gamebuttons{visibility:hidden}body.gs-beamer .roundhud{
 #gs-public-scene .gs-screen-card[data-tone="purple"]{background:linear-gradient(135deg,#563c73,#2e244b)}
 #gs-public-scene .gs-screen-card[data-tone="bad"]{background:linear-gradient(135deg,#743b37,#3f2226)}
 #gs-public-scene .gs-screen-card[data-tone="shop"]{background:linear-gradient(135deg,#765020,#392a1c);background-size:cover;background-position:center}
-#gs-public-scene .gs-screen-merchants{display:flex;justify-content:center;gap:24px}#gs-public-scene .gs-screen-merchants img{height:min(20vh,160px);max-width:40%;margin:0}
+#gs-public-scene .gs-screen-merchants{display:flex;justify-content:center;gap:24px}#gs-public-scene .gs-screen-merchants img{height:min(20vh,160px);max-width:40%;margin:0}#gs-public-scene .gs-screen-merchants>div{flex:1;min-width:0}#gs-public-scene .gs-screen-merchants>div img{max-width:100%;margin:0 auto}
 #gs-public-scene .gs-screen-good[data-unavailable="true"]{opacity:.65}#gs-public-scene .gs-screen-good .gs-screen-art{margin:0 auto}
 #gs-public-scene h2{font-size:clamp(26px,4vw,56px);margin:12px 0;color:inherit}#gs-public-scene p{font-size:clamp(17px,2.1vw,29px);margin:8px 0;line-height:1.25}#gs-public-scene .gs-screen-art{display:block;height:min(30vh,280px);max-width:85%;object-fit:contain;margin:12px auto}
 #gs-public-scene .gs-screen-goods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}#gs-public-scene .gs-screen-good{background:#fff6dc;color:#4e341b;border-radius:14px;padding:10px;display:grid;gap:7px;align-content:start}
@@ -65,8 +65,8 @@ function renderPublicScene(scene){
  const ev=Object.entries(eventCatalogue).flatMap(([field,list])=>list.map(e=>({field,e}))).find(x=>x.e.name===scene.title);
  card.dataset.tone=scene.kind==='shop'?'shop':ev?.e.tone||ev?.field||'green';
  add('strong',scene.kind==='shop'?'SHOP':scene.kind==='event'?(ev?.field==='green'?'GLÜCKSFELD':'SAFARI-EREIGNIS'):scene.kind==='duel'?'SAFARI-DUELL':'GROSSE SAFARI');
- add('p',name(actor()));
- if(ev)art(eventArt(ev.e));else if(scene.kind==='duel')art(animalCatalog[actor().animal].src);
+ if(scene.kind!=='duel')add('p',name(actor()));
+ if(ev)art(eventArt(ev.e));else if(scene.kind==='duel'){const pair=document.createElement('div');pair.className='gs-screen-merchants';card.append(pair);for(const n of scene.participants||[name(actor())]){const animal=animalCatalog.find(a=>a.name===n);if(!animal)continue;const tile=document.createElement('div');pair.append(tile);art(animal.src,tile);add('strong',n,tile);}}
  if(scene.kind==='shop'){const magic=scene.title.includes('Rafiki');const bg=asset(magic?'Grosse_Safari_Zauberladen.png':'Grosse_Safari_Krimskrams_Basar.png');if(bg)card.style.backgroundImage='linear-gradient(#342815b3,#342815e6),url("'+bg+'")';const merchants=document.createElement('div');merchants.className='gs-screen-merchants';card.append(merchants);art(merchantArt[magic?'Rafiki':'Timon'],merchants);if(!magic)art(merchantArt.Pumbaa,merchants);}
  add('h2',scene.title);add('p',scene.description);
  if(scene.kind==='shop'){
@@ -83,7 +83,7 @@ function capture(){
 function restore(s,counts,initial=false){
  if(initial){rebuildTeams(config.animals.map(n=>animalCatalog.find(a=>a.name===n).id));resetGame();}
  activeTeam=Number.isInteger(s.activeTeam)?s.activeTeam:0;serial=s.serial||1;
- Object.assign(game,{mode:'game',round:s.round||1,turn:s.turn||0,phase:s.phase||'ready',star:s.starNode||graph.initial_star,last:!!s.last,remaining:s.remaining||0,bought:!!s.bought,shop:!!s.shop,used:!!s.used,double:!!s.double,discount:s.discount||0,mod:s.mod||0,hit:new Set(s.hit||[]),duels:s.duels||0,duelRound:s.duelRound||0});
+ Object.assign(game,{mode:'game',round:s.round||1,turn:s.turn||0,phase:s.phase||'ready',star:s.starNode??graph.initial_star,last:!!s.last,remaining:s.remaining||0,bought:!!s.bought,shop:!!s.shop,used:!!s.used,double:!!s.double,discount:s.discount||0,mod:s.mod||0,hit:new Set(s.hit||[]),duels:s.duels||0,duelRound:s.duelRound||0});
  for(const a of s.teams){const t=teams[a.id];Object.assign(t,{node:a.node,coins:a.coins,stars:a.stars,bag:(a.items||[]).map(x=>typeof x==='number'?{k:x,ready:serial}:x),openings:a.openings||0,laps:a.laps||0,steps:a.steps||0,red:a.red||0,shieldRound:a.shieldRound||0,childCount:counts?.[a.id]||3});}
  game.eligible=actor().bag.filter(x=>x.ready<=serial);tokenEl=actor().el;state.currentNode=actor().node;state.moving=false;
  if(state.gateOpen!==!!s.gateOpen||initial){state.gateOpen=!!s.gateOpen;updateGateVisual(state.gateOpen?1:0);}

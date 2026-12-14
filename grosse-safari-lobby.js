@@ -1,10 +1,11 @@
 (()=>{'use strict';
 const animals=['Stachelschwein','Schuppentier','Python','Afrikanischer Wildhund','Galago','Erdferkel','Büffel','Krokodil','Strauss','Sekretärvogel'];
 const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
-function mount(root,role){
+function mount(root,role,options={}){
+ const archiveOnly=options.archiveOnly===true;
  const teacher=role==='cloudflare-admin',child=role==='cloudflare-child';let data=null,draft=null,dirty=false,busy=false,joined='',lastPresence=0,timer=null,renderKey='',stopped=false;
  root.replaceChildren();root.classList.add('gs-lobby');
- const title=el('h2','Spiel: Die grosse Safari'),intro=el('p',teacher?'Bereite das gemeinsame Abenteuer vor.':'Willkommen beim gemeinsamen Safari-Abenteuer!'),status=el('p','Verbindung wird geprüft …','gs-status'),body=el('div',undefined,'gs-body');
+ const title=el('h2',archiveOnly?'Safari-Abenteuer':'Spiel: Die grosse Safari'),intro=el('p',archiveOnly?'Hier findest du die Ergebnisse unserer vergangenen Safari-Abenteuer.':teacher?'Bereite das gemeinsame Abenteuer vor.':'Willkommen beim gemeinsamen Safari-Abenteuer!'),status=el('p','Verbindung wird geprüft …','gs-status'),body=el('div',undefined,'gs-body');
  status.setAttribute('role','status');root.append(title,intro,status,body);
  if(!teacher&&!child){status.textContent='Bitte zuerst mit deinem Tierkonto oder als Flamingo anmelden.';return;}
  async function api(payload,path='/safari-party'){
@@ -23,7 +24,7 @@ function mount(root,role){
  function updateStatus(message){status.textContent=message;}
  async function action(p){if(busy||stopped)return;busy=true;try{const x=await api(p);data=x;if(p.action==='join'){joined=p.id;lastPresence=Date.now();}dirty=false;draft=null;renderKey='';render();updateStatus('Verbunden.');}catch(e){updateStatus(e.message+' – bei Bedarf aktualisieren.');}finally{busy=false}}
  async function poll(){if(stopped||busy)return;if(!root.isConnected){stopped=true;clearInterval(timer);return;}if(root.closest('[hidden]'))return;busy=true;
-  try{let x=await api(!teacher&&joined&&Date.now()-lastPresence>12000&&data?.game?.id===joined&&(data.game.status==='lobby'||data.game.own!==null)?{action:'join',id:joined}:undefined);
+  try{if(archiveOnly){data=await api();render();updateStatus('Verbunden.');return;}let x=await api(!teacher&&joined&&Date.now()-lastPresence>12000&&data?.game?.id===joined&&(data.game.status==='lobby'||data.game.own!==null)?{action:'join',id:joined}:undefined);
    if(!teacher&&x.game?.status==='running'&&x.game.own!==null&&joined!==x.game.id){x=await api({action:'join',id:x.game.id});joined=x.game.id}
    if(!x.game||x.game.id!==joined)joined='';else if(Date.now()-lastPresence>12000)lastPresence=Date.now();if(!teacher&&x.game?.status==='running'&&x.game.own!==null){const sync=await api(undefined,'/safari-party-sync');x.sync=sync.game;}data=x;render();updateStatus('Verbunden.');
   }catch(e){if(joined){joined='';}updateStatus('Verbindung: '+e.message);}finally{busy=false}
@@ -35,6 +36,7 @@ function mount(root,role){
   if(dirty&&!force){status.textContent='Ungespeicherte Änderungen';return}
   const key=JSON.stringify([g,data.history,data.roster,joined,draft,data.sync]);
   if(!force&&key===renderKey)return;renderKey=key;body.replaceChildren();
+  if(!archiveOnly){
   const card=el('section',undefined,'gs-card');body.append(card);
   if(!g){card.append(el('h3','Aktuell keine offene Partie'));
    if(teacher){const input=el('input');input.type='text';input.maxLength=80;input.value='Die grosse Safari';input.setAttribute('aria-label','Name der Partie');card.append(input);button('Neue Partie erstellen',()=>action({action:'create',title:input.value}),card)}
@@ -79,6 +81,7 @@ function mount(root,role){
     if(joined!==g.id)button('Wieder verbinden',()=>action({action:'join',id:g.id}),card)
    }
    if(teacher)button('Partie abbrechen',()=>{if(confirm('Diese Partie wirklich abbrechen?'))action({action:'cancel',id:g.id,revision:g.revision})},card);
+  }
   }
   const history=el('section',undefined,'gs-card');history.append(el('h3','Vergangene Abenteuer'));body.append(history);
   if(!(data.history||[]).length)history.append(el('p','Noch keine abgeschlossene Partie.'));

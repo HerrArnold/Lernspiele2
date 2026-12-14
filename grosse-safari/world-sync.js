@@ -47,7 +47,10 @@ body.gs-beamer .gamebar .gamebuttons{visibility:hidden}body.gs-beamer .roundhud{
 #gs-public-scene[hidden]{display:none!important}
 #gs-public-scene .gs-screen-card{width:min(1050px,94vw);max-height:91vh;overflow:hidden;box-sizing:border-box;background:linear-gradient(135deg,#235537,#102f23);color:#fff5cc;border:3px solid #e7c84e;border-radius:28px;padding:clamp(16px,3vw,36px);text-align:center;box-shadow:0 12px 50px #0008}
 #gs-public-scene .gs-screen-card[data-tone="purple"]{background:linear-gradient(135deg,#563c73,#2e244b)}
-#gs-public-scene .gs-screen-card[data-tone="shop"]{background:linear-gradient(135deg,#765020,#392a1c)}
+#gs-public-scene .gs-screen-card[data-tone="bad"]{background:linear-gradient(135deg,#743b37,#3f2226)}
+#gs-public-scene .gs-screen-card[data-tone="shop"]{background:linear-gradient(135deg,#765020,#392a1c);background-size:cover;background-position:center}
+#gs-public-scene .gs-screen-merchants{display:flex;justify-content:center;gap:24px}#gs-public-scene .gs-screen-merchants img{height:min(20vh,160px);max-width:40%;margin:0}
+#gs-public-scene .gs-screen-good[data-unavailable="true"]{opacity:.65}#gs-public-scene .gs-screen-good .gs-screen-art{margin:0 auto}
 #gs-public-scene h2{font-size:clamp(26px,4vw,56px);margin:12px 0;color:inherit}#gs-public-scene p{font-size:clamp(17px,2.1vw,29px);margin:8px 0;line-height:1.25}#gs-public-scene .gs-screen-art{display:block;height:min(30vh,280px);max-width:85%;object-fit:contain;margin:12px auto}
 #gs-public-scene .gs-screen-goods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}#gs-public-scene .gs-screen-good{background:#fff6dc;color:#4e341b;border-radius:14px;padding:10px;display:grid;gap:7px;align-content:start}
 #gs-public-scene .gs-screen-good img{height:min(13vh,100px);width:100%;object-fit:contain}#gs-public-scene .gs-screen-good strong{font-size:clamp(14px,1.65vw,23px)}#gs-public-scene .gs-screen-good small{font-size:clamp(11px,1.15vw,16px);line-height:1.2}
@@ -55,21 +58,22 @@ body.gs-beamer .gamebar .gamebuttons{visibility:hidden}body.gs-beamer .roundhud{
 const screen=document.createElement('div');screen.id='gs-public-scene';screen.hidden=true;document.body.append(screen);
 let screenKey='';
 function renderPublicScene(scene){
- const key=JSON.stringify([scene,activeTeam,state.gateOpen,state.bridgeOpen]);if(key===screenKey)return;screenKey=key;screen.replaceChildren();screen.hidden=!scene;if(!scene)return;
+ const key=JSON.stringify([scene,activeTeam,state.gateOpen,state.bridgeOpen,actor().coins]);if(key===screenKey)return;screenKey=key;screen.replaceChildren();screen.hidden=!scene;if(!scene)return;
  const card=document.createElement('section');card.className='gs-screen-card';screen.append(card);
  const add=(tag,value,parent=card)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e};
  const art=(src,parent=card)=>{if(!src)return;const img=document.createElement('img');img.src=src;img.alt='';img.className='gs-screen-art';parent.append(img)};
  const ev=Object.entries(eventCatalogue).flatMap(([field,list])=>list.map(e=>({field,e}))).find(x=>x.e.name===scene.title);
- card.dataset.tone=scene.kind==='shop'?'shop':ev?.field||'green';
+ card.dataset.tone=scene.kind==='shop'?'shop':ev?.e.tone||ev?.field||'green';
  add('strong',scene.kind==='shop'?'SHOP':scene.kind==='event'?(ev?.field==='green'?'GLÜCKSFELD':'SAFARI-EREIGNIS'):scene.kind==='duel'?'SAFARI-DUELL':'GROSSE SAFARI');
  add('p',name(actor()));
  if(ev)art(eventArt(ev.e));else if(scene.kind==='duel')art(animalCatalog[actor().animal].src);
- if(scene.kind==='shop')art(merchantArt[scene.title.includes('Rafiki')?'Rafiki':'Pumbaa']);
+ if(scene.kind==='shop'){const magic=scene.title.includes('Rafiki');const bg=asset(magic?'Grosse_Safari_Zauberladen.png':'Grosse_Safari_Krimskrams_Basar.png');if(bg)card.style.backgroundImage='linear-gradient(#342815b3,#342815e6),url("'+bg+'")';const merchants=document.createElement('div');merchants.className='gs-screen-merchants';card.append(merchants);art(merchantArt[magic?'Rafiki':'Timon'],merchants);if(!magic)art(merchantArt.Pumbaa,merchants);}
  add('h2',scene.title);add('p',scene.description);
  if(scene.kind==='shop'){
+ add('p','Gruppenkasse: '+actor().coins+' Münzen · Ein Kauf pro Zug');
  const stock=(scene.title.includes('Rafiki')?[0,1,2,3]:[4,5,6,7]).filter(k=>k!==3||!state.gateOpen||!state.bridgeOpen);
  const goods=document.createElement('div');goods.className='gs-screen-goods';card.append(goods);
- for(const k of stock){const tile=document.createElement('div');tile.className='gs-screen-good';goods.append(tile);art(itemArt[k],tile);add('strong',items[k][0],tile);add('strong','🪙 '+items[k][1],tile);add('small',itemDescriptions[k],tile);}
+ for(const k of stock){const tile=document.createElement('div');tile.className='gs-screen-good';goods.append(tile);tile.dataset.unavailable=String(actor().coins<items[k][1]);art(itemArt[k],tile);add('strong',items[k][0],tile);add('strong','🪙 '+items[k][1],tile);add('small',itemDescriptions[k],tile);if(actor().coins<items[k][1])add('small','Zu wenig Münzen',tile);}
  }
 }
 function capture(){

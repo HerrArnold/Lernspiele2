@@ -1,1 +1,1 @@
-window.LERNSAFARI_BACKEND_URL = "https://lernsafari-api.ergohd02.workers.dev";
+window.LERNSAFARI_BACKEND_URL = "https://lernsafari-api-test-v34.ergohd02.workers.dev";

@@ -250,6 +250,17 @@ function displayControls(){
  document.body.append(button);
 }
 function stable(s){return !busy&&!state.moving&&!pending&&(!decision||decision.title==='Item einsetzen?')&&['ready','minigame','ended'].includes(s.phase);}
+
+let gsDigital=null,gsDigitalBusy=false;
+async function gsDigitalApi(payload){const headers={'X-Safari-Admin':token,Accept:'application/json'};if(payload)headers['Content-Type']='application/json';const r=await fetch(apiURL.replace(/\/safari-party-sync$/,'/safari-party-digital'),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify({id,round:game.round,...payload}):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Minispielserver');return x.digital}
+function gsDigitalApply(d){if(!d||!mini)return;gsDigital=d;mini.running=d.phase==='running'&&d.remaining>0;mini.finished=d.phase==='finished'||d.remaining<=0;mini.left=d.remaining/1000;mini.deadline=d.deadline;d.teams.forEach((t,i)=>Object.assign(mini.teams[i],{score:t.score,index:t.index,errors:t.errors}));$('miniClock').textContent=Math.ceil(d.remaining/1000)+' s';$('miniStart').disabled=mini.running||mini.finished;$('miniPause').disabled=!mini.running;const b=$('miniBody');if(!$('miniScene').hidden){b.replaceChildren(miniEl('h3','Gruppen-Laptops · zentral verbunden'));d.teams.forEach((t,i)=>b.append(miniEl('p',name(teams[i])+' · '+t.score+' P · '+(t.ready?'bereit':'wartet'))));}}
+async function gsDigitalRefresh(){if(!host||game.phase!=='minigame'||!mini||mini.paid||mini.def.kind!=='digital'||gsDigitalBusy)return;gsDigitalBusy=true;try{let d=await gsDigitalApi();if(!d)d=await gsDigitalApi({action:'init',bank:mini.bank,seconds:mini.def.time});gsDigitalApply(d)}finally{gsDigitalBusy=false}}
+const gsLocalStart=miniStart,gsLocalPause=miniPause,gsLocalEnd=miniEnd;
+async function gsDigitalControl(action){if(gsDigitalBusy)return;gsDigitalBusy=true;try{const d=await gsDigitalApi({action});gsDigitalApply(d);if(action==='finish')gsLocalEnd()}catch(e){alert(e.message)}finally{gsDigitalBusy=false}}
+miniStart=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('start');return gsLocalStart()};
+miniPause=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('pause');return gsLocalPause()};
+miniEnd=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('finish');return gsLocalEnd()};
+const gsLocalBody=renderMiniBody;renderMiniBody=function(){if(host&&mini?.def.kind==='digital'){ $('miniBody').replaceChildren(miniEl('p','Warte auf zentrale Aufgabenverwaltung …'));return}return gsLocalBody()};
 async function tick(){
  if(stopped||working)return;working=true;
  try{
@@ -267,7 +278,7 @@ async function tick(){
     lastSent=sig;
    }
    const x=await api();if(x.game?.id!==id||x.game.revision!==revision)throw Error('Spielstand wurde in einem anderen Fenster geändert.');
-   requestPanel(x.game.request);badge.textContent='Flamingo · verbunden · v'+revision;
+   await gsDigitalRefresh();requestPanel(x.game.request);badge.textContent='Flamingo · verbunden · v'+revision;
   }else{
    const x=await api();if(x.game?.id!==id)throw Error('Die Partie ist nicht mehr verfügbar.');
    if(x.game.revision!==revision){restore(publicSnapshot(x.game.state),null);revision=x.game.revision;}

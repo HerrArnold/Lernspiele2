@@ -122,7 +122,7 @@ function gsProjectApply(frame){
 function gsProjectSend(){if(!host||stopped||!config||!channel)return;const frame=gsProjectFrame(),sig=JSON.stringify(frame);if(sig!==gsProjectSignature){gsProjectSignature=sig;channel.postMessage({id,project:frame})}}
 
 function capture(){
- const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:[...$('turnBanner').children].map(e=>e.textContent.trim()).filter(Boolean).join(' · ').slice(0,180),camera:{...state.camera},decision};
+ const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:mini?.round===game.round&&mini.paid===true,banner:[...$('turnBanner').children].map(e=>e.textContent.trim()).filter(Boolean).join(' · ').slice(0,180),camera:{...state.camera},decision};
  snap.scene=publicScene();if(state.moving)snap.motion={x:actor().x,y:actor().y};return snap;
 }
 // Separate classroom test preset, selected by persisted lobby title.
@@ -144,7 +144,7 @@ function enableMathMode(){
  const originalBody=renderMiniBody;renderMiniBody=function(){if(!mathMode||mini?.def.kind==='digital')return originalBody();const b=$('miniBody');b.replaceChildren(miniEl('p','Öffnet das Mathe-Minispiel auf den Gruppen-Laptops. Tragt die dort erreichten Punkte hier ein, bevor ihr das Ergebnis bestätigt.'));miniScoreInputs(b,'Richtige Antworten',120);};
 }
 // Accept tied places; normalize gaps before distributing the existing prize pool.
-renderMiniResults=function(){let p=$('roundPanel');p.hidden=false;p.replaceChildren(miniEl('h2','Minispiel '+game.round+' · Ergebnis'));let ranks=miniRanks(),pay=rankDefault(teams.length),grid=miniEl('div','','rankGrid');let selects=teams.map((t,i)=>{let l=miniEl('label',name(t)+' · '+(mini.def.kind==='teacher'?mini.teams[i].alive+' übrig':mini.teams[i].score+' P'));let s=document.createElement('select');for(let j=1;j<=teams.length;j++)s.add(new Option(j,j));s.value=ranks[i];l.append(s);grid.append(l);return s});p.append(grid,miniEl('p','Gleiche Platznummern sind erlaubt. Die endgültigen Ränge werden automatisch angepasst. Münzen: '+pay.join(' / ')));let err=miniEl('p','','rankerror');p.append(err,button('Zurück zu den Ergebnissen',()=>{p.hidden=true;renderRoundPanel()}),button('Ergebnis bestätigen',()=>{if(mini.paid)return;let chosen=selects.map(s=>+s.value),r=chosen.map(v=>1+chosen.filter(x=>x<v).length);mini.paid=true;game.miniHistory??=[];game.miniHistory.push({round:game.round,scores:mini.teams.map(x=>x.score),ranks:r});for(let t of teams){let rank=r[t.id],count=r.filter(x=>x===rank).length;money(t,Math.ceil(pay.slice(rank-1,rank-1+count).reduce((a,b)=>a+b,0)/count))}renderAfterGame()},false,'gold'));};
+renderMiniResults=function(){if(host&&mini?.def.kind==='digital')return gsRenderDigitalResults();let p=$('roundPanel');p.hidden=false;p.replaceChildren(miniEl('h2','Minispiel '+game.round+' · Ergebnis'));let ranks=miniRanks(),pay=rankDefault(teams.length),grid=miniEl('div','','rankGrid');let selects=teams.map((t,i)=>{let l=miniEl('label',name(t)+' · '+(mini.def.kind==='teacher'?mini.teams[i].alive+' übrig':mini.teams[i].score+' P'));let s=document.createElement('select');for(let j=1;j<=teams.length;j++)s.add(new Option(j,j));s.value=ranks[i];l.append(s);grid.append(l);return s});p.append(grid,miniEl('p','Gleiche Platznummern sind erlaubt. Die endgültigen Ränge werden automatisch angepasst. Münzen: '+pay.join(' / ')));let err=miniEl('p','','rankerror');p.append(err,button('Zurück zu den Ergebnissen',()=>{p.hidden=true;renderRoundPanel()}),button('Ergebnis bestätigen',()=>{if(mini.paid)return;let chosen=selects.map(s=>+s.value),r=chosen.map(v=>1+chosen.filter(x=>x<v).length);mini.paid=true;game.miniHistory??=[];game.miniHistory.push({round:game.round,scores:mini.teams.map(x=>x.score),ranks:r});for(let t of teams){let rank=r[t.id],count=r.filter(x=>x===rank).length;money(t,Math.ceil(pay.slice(rank-1,rank-1+count).reduce((a,b)=>a+b,0)/count))}renderAfterGame()},false,'gold'));};
 function restore(s,counts,initial=false){
  if(initial){rebuildTeams(config.animals.map(n=>animalCatalog.find(a=>a.name===n).id));resetGame();}
  activeTeam=Number.isInteger(s.activeTeam)?s.activeTeam:0;serial=s.serial||1;
@@ -252,7 +252,29 @@ function displayControls(){
 function stable(s){return !busy&&!state.moving&&!pending&&(!decision||decision.title==='Item einsetzen?')&&['ready','minigame','ended'].includes(s.phase);}
 
 let gsDigital=null,gsDigitalBusy=false;
-async function gsDigitalApi(payload){const headers={...(scoped?{Authorization:'Bearer '+token}:{'X-Safari-Admin':token}),Accept:'application/json'};if(payload)headers['Content-Type']='application/json';const r=await fetch(apiURL.replace(/\/safari-party-sync$/,'/safari-party-digital'),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify({id,round:game.round,...payload}):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Minispielserver');return x.digital}
+async function gsDigitalApi(payload,full=false){const headers={...(scoped?{Authorization:'Bearer '+token}:{'X-Safari-Admin':token}),Accept:'application/json'};if(payload)headers['Content-Type']='application/json';const r=await fetch(apiURL.replace(/\/safari-party-sync$/,'/safari-party-digital'),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify({id,round:game.round,...payload}):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Minispielserver');return full?x:x.digital}
+
+function gsRenderDigitalResults(){
+ const p=$('roundPanel');p.hidden=false;p.replaceChildren(miniEl('h2','Minispiel '+game.round+' · Ergebnis'));
+ const ranks=miniRanks(),pay=rankDefault(teams.length),grid=miniEl('div','','rankGrid');
+ teams.forEach((t,i)=>{const rank=ranks[i],count=ranks.filter(x=>x===rank).length,coins=Math.ceil(pay.slice(rank-1,rank-1+count).reduce((a,b)=>a+b,0)/count);grid.append(miniEl('p',name(t)+' · '+mini.teams[i].score+' P · Rang '+rank+' · '+coins+' Münzen'));});
+ const status=miniEl('p','','rankerror');const confirmButton=button('Ergebnis bestätigen',async()=>{
+  if(mini.paid||confirmButton.disabled)return;confirmButton.disabled=true;status.textContent='Münzen werden serverseitig gespeichert …';
+  try{
+   while(working||gsDigitalBusy)await new Promise(r=>setTimeout(r,50));
+   gsDigitalBusy=true;
+   const x=await gsDigitalApi({action:'payout'},true);
+   if(!x.paid||x.state?.round!==game.round||!x.state.miniPaid||!Number.isInteger(x.revision))throw Error('Keine bestätigte Auszahlung erhalten.');
+   revision=x.revision;checkpoint=x.state.checkpoint;mini.paid=true;
+   x.state.teams.forEach((t,i)=>money(teams[i],t.coins-teams[i].coins));
+   game.miniHistory??=[];game.miniHistory.push({round:game.round,scores:x.result.scores,ranks:x.result.ranks});
+   renderAfterGame();
+  }catch(e){status.textContent=e.message+' – bitte erneut bestätigen oder neu laden.';confirmButton.disabled=false;}
+  finally{gsDigitalBusy=false;}
+ },false,'gold');
+ p.append(grid,miniEl('p','Die Münzen werden anhand der gespeicherten Punkte automatisch vergeben. Gleichstände werden nach den Spielregeln geteilt.'),status,confirmButton);
+}
+
 function gsDigitalApply(d){if(!d||!mini)return;gsDigital=d;mini.running=d.phase==='running'&&d.remaining>0;mini.finished=d.phase==='finished'||d.remaining<=0;mini.left=d.remaining/1000;mini.deadline=d.deadline;d.teams.forEach((t,i)=>Object.assign(mini.teams[i],{score:t.score,index:t.index,errors:t.errors}));$('miniClock').textContent=Math.ceil(d.remaining/1000)+' s';$('miniStart').disabled=mini.running||mini.finished;$('miniPause').disabled=!mini.running;const b=$('miniBody');if(!$('miniScene').hidden){b.replaceChildren(miniEl('h3','Gruppen-Laptops · zentral verbunden'));d.teams.forEach((t,i)=>b.append(miniEl('p',name(teams[i])+' · '+t.score+' P · '+(t.ready?'bereit':'wartet'))));}}
 async function gsDigitalRefresh(){if(!host||game.phase!=='minigame'||!mini||mini.paid||mini.def.kind!=='digital'||gsDigitalBusy)return;gsDigitalBusy=true;try{let d=await gsDigitalApi();if(!d)d=await gsDigitalApi({action:'init',bank:mini.bank,seconds:mini.def.time});gsDigitalApply(d);if(mini.finished&&!$('miniScene').hidden)gsLocalEnd()}finally{gsDigitalBusy=false}}
 const gsLocalStart=miniStart,gsLocalPause=miniPause,gsLocalEnd=miniEnd;
@@ -262,7 +284,7 @@ miniPause=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl
 miniEnd=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('finish');return gsLocalEnd()};
 const gsLocalBody=renderMiniBody;renderMiniBody=function(){if(host&&mini?.def.kind==='digital'){ $('miniBody').replaceChildren(miniEl('p','Warte auf zentrale Aufgabenverwaltung …'));return}return gsLocalBody()};
 async function tick(){
- if(stopped||working)return;working=true;
+ if(stopped||working||gsDigitalBusy)return;working=true;
  try{
   if(host){
    offerReadyItem();

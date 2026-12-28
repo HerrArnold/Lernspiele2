@@ -4,10 +4,10 @@
  const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
  const button=(txt,fn,cls='ar-secondary')=>{const b=el('button',txt,cls);b.type='button';b.onclick=fn;return b};
  const box=(title,txt)=>{const b=el('section',undefined,'ar-card');b.append(el('h2',title));if(txt)b.append(el('p',txt,'ar-muted'));return b};
- const input=(placeholder,value='',type='text')=>{const n=el('input');n.type=type;n.placeholder=placeholder;n.value=value;n.maxLength=500;n.setAttribute('aria-label',placeholder);return n};
+ const input=(placeholder,value='',type='text')=>{const n=el('input');n.type=type;n.placeholder=placeholder;n.value=value;n.maxLength=500;return n};
  const option=(label,value)=>{const o=el('option',label);o.value=value;return o};
  const select=(pairs,value)=>{const s=el('select');pairs.forEach(([label,id])=>s.append(option(label,id)));s.value=value??'';return s};
- const field=(label,control)=>{const l=el('label',label,'ar-field');l.append(control);return l};
+ const field=(label,control)=>{const l=el('label',label,'ar-field');control.setAttribute('aria-label',label);l.append(control);return l};
  const form=(...children)=>{const f=el('form',undefined,'ar-form');f.append(...children);return f};
  const submit=txt=>{const b=el('button',txt,'ar-primary');b.type='submit';return b};
  const current=()=>window.LernSafariCloud?.getIdentity();
@@ -62,7 +62,7 @@
  }
  function renderChild(host){
   const identity=current();
-  if(!window.LernSafariCloud?.hasChild()){host.replaceChildren(box('Ankunftszeit','Melde dich mit deinem persönlichen Tierkonto an.'));return;}
+  if(!window.LernSafariCloud?.hasPersonalChild()){host.replaceChildren(box('Ankunftszeit','Melde dich mit deinem persönlichen Tierkonto an.'));return;}
   let ticket=0,busy=false;
   const refresh=async()=>{
    const mine=++ticket;const loading=el('p','Deine Ankunftszeit wird geladen …','ar-muted');host.replaceChildren(loading);
@@ -144,7 +144,7 @@
   }catch(e){if(section.isConnected&&identity===current())section.replaceChildren(el('h3','Lernjournal'),el('p',e.message,'ar-error'))}
  }
  function morning(){
-  if(!window.LernSafariCloud?.hasChild()||state.screen!=='camp')return;
+  if(!window.LernSafariCloud?.hasPersonalChild()||state.screen!=='camp')return;
   const now=new Date(),parts=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
   const date=parts.year+'-'+parts.month+'-'+parts.day;const weekday=new Date(date+'T12:00:00Z').getUTCDay(),hour=Number(parts.hour);
   if(weekday===0||weekday===6||hour<6||hour>=11)return;

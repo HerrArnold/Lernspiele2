@@ -166,7 +166,7 @@
    }catch(e){
      if(state.modal!=='logbook')return;
      host.innerHTML='<div class="pd-panel"><h3>Logbuch konnte nicht geladen werden</h3><p>'+html(errorText(e))+'</p><button type="button" class="pd-action" id="retryCloudLogbook">Nochmals versuchen</button></div>';
-     host.querySelector('#retryCloudLogbook')?.addEventListener('click',renderChildLogbook);
+     host.querySelector('#retryCloudLogbook')?.addEventListener('click',renderChildLogbook);window.LernSafariArrival?.journal(host);
    }
  }
  const BASIC_TARGETS=[...Array.from({length:4},(_,i)=>({v:'daily:'+i,label:`Archiv · Tagesaufgabe ${i+1}`})),...Object.entries(STEP_LABELS).map(([id,label])=>({v:'number:'+id,label:'Archiv · Zahl des Tages · '+label})),{v:'page:tiere',label:'Tierwelt'},{v:'page:aufgaben',label:'Frühere Aufgaben des Tages (Archiv)'},{v:'page:agenda',label:'Agenda'},{v:'page:advent',label:'Adventskalender'}];
@@ -422,5 +422,5 @@
  },{capture:true});
  document.querySelector('#logoutBtn').addEventListener('click',e=>{if(!loggedChild()&&!loggedTeacher())return;e.preventDefault();e.stopImmediatePropagation();signOut().finally(()=>exit())},{capture:true});
  restore();
- window.LernSafariCloud={getIdentity:()=>person?.username||null,hasChild:loggedChild,hasAdmin:loggedTeacher,refreshLogbook:renderChildLogbook};
+ window.LernSafariCloud={getIdentity:()=>person?.username||null,hasChild:loggedChild,hasPersonalChild:()=>loggedChild()&&person?.role==='child',hasAdmin:loggedTeacher,refreshLogbook:renderChildLogbook};
 })();

@@ -5,9 +5,10 @@
  const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const areas=[
   {id:'safariParty',icon:'⭐',name:'Die grosse Safari',desc:'Partie erstellen, Gruppen einteilen, Spielleitung und Beamer öffnen'},
+  {id:'arrival',icon:'🌞',name:'Ankunfts-Areal',desc:'Aktuelle Ziele aller Kinder und Flamingo-Aufgaben'},
   {id:'mathplan',icon:'📘',name:'Matheplan',desc:'Alle Aufgaben und Häkchen der Klasse oder einzelner Tiere'},
   {id:'matrix',icon:'📊',name:'Lernaktivität nach Inhalt',desc:'Lern-Lagune, Oase, Baobab: Durchläufe, erster und bester Wert'},
-  {id:'assignments',icon:'📌',name:'Lernaufträge',desc:'Aufträge planen, Exit-Tickets und Tagesaufgaben ansehen'},
+  {id:'assignments',icon:'📌',name:'Lernaufträge',desc:'Lernaufträge, Exit-Tickets und frühere Tagesaufgaben'},
   {id:'activity',icon:'👀',name:'Aktivitätsübersicht',desc:'Auf Knopfdruck sehen, welches Tier wo arbeitet'},
   {id:'agenda',icon:'📅',name:'Agenda',desc:'Wochenübersicht und Hausaufgaben, Lernkontrollen, Schulfrei bearbeiten'},
   {id:'memories',icon:'📷',name:'Erinnerungen',desc:'Fotos, Datum und Rückblicke als Polaroids beim Baobab veröffentlichen'},
@@ -17,7 +18,7 @@
  const SUBJECTS=['Mathe','Deutsch','NMG','Musik','Englisch'];
  const TARGET_AREAS=[
   ['lagoon','🌊 Lern-Lagune','Fach → Thema → Spiel'],
-  ['valley','🌞 Tages-Tal','Zahl des Tages und Tagesaufgaben'],
+  ['valley','🌞 Ankunfts-Areal','Eigene Ziele und Ankunftsaufgaben'],
   ['baobab','🌳 Baobab-Baum','Wissensangebote und Advent'],
   ['oasis','🏝️ Oase','Rätsel und Angebote'],
   ['agenda','🧭 Kompass','Agenda und Termine'],
@@ -61,6 +62,7 @@
    shell.append(sec);sections[item.id]=sec;
    sec.querySelector('.admin-home').addEventListener('click',()=>open('home'));
   }
+  let arrivalControl=null;
   let safariPartyMounted=false;
   let mathPlanControl=null;
   if(sections.mathplan&&root.LernSafariMathPlanUI){
@@ -111,6 +113,7 @@
    if(name==='messages')messagesControl?.refresh();
    if(name==='advent')adventControl?.refresh();
    if(name==='mathplan')mathPlanControl?.refresh();
+   if(name==='arrival'){if(!arrivalControl){const target=document.createElement('div');sections.arrival.append(target);arrivalControl=root.LernSafariArrival?.adminMount(target);}else arrivalControl.refresh();}
    if(name==='safariParty'&&!safariPartyMounted){const target=document.createElement('div');sections.safariParty.append(target);if(root.LernSafariParty){root.LernSafariParty.mount(target,'cloudflare-admin');safariPartyMounted=true;}else{target.textContent='Safari-Lobby konnte nicht geladen werden. Bitte die Seite aktualisieren.';}}
    // Live activity is fetched only after an explicit click.
    if(name==='agenda')renderAgendaEditor();
@@ -266,7 +269,7 @@
       const data=await call('/admin-live-activity',{admin:true});
       if(!livePanel.isConnected)return;
       if(data.available!==true||!Array.isArray(data.students))throw Error('Dienst nicht verfügbar');
-      const areaNames={camp:'Camp',map:'Karte',logbook:'Logbuch',lagoon:'Lern-Lagune',valley:'Tages-Tal',baobab:'Baobab-Baum',oasis:'Oase',agenda:'Agenda',mail:'Briefkasten',help:'Lernhilfe',game:'Lernspiel'};
+      const areaNames={camp:'Camp',map:'Karte',logbook:'Logbuch',lagoon:'Lern-Lagune',valley:'Ankunfts-Areal',baobab:'Baobab-Baum',oasis:'Oase',agenda:'Agenda',mail:'Briefkasten',help:'Lernhilfe',game:'Lernspiel'};
       const gameTitles=new Map();
       for(const subject of SUBJECTS)for(const topic of topics[subject]||[])for(const game of topic.games){
         if(game.file)gameTitles.set(game.file.replace(/\.html$/,''),game.title);

@@ -1,0 +1,12 @@
+name: Ankunfts-Areal regression
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/arrival/arrival.test.mjs
+      - run: node --check arrival.js && node --check original/assets/zahlen-zauber.js && node --check app.js && node --check integration.js && node --check admin-dashboard.js && node --check cloudflare-integration.js && node --check topic-navigation.js && node --check advent-calendar.js

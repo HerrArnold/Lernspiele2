@@ -15,7 +15,7 @@ function subjectLabel(id){return SUBJECTS.find(s=>s[0]===id)?.[1]||id}
 function integrationAreaMeta(areaId){
   const meta={
     lagoon:{icon:'🌊',label:'Lern-Lagune',kicker:'Lern-Lagune',intro:'Hier findest du deine vertrauten Lernspiele – jetzt enger in die neue LernSafari eingebettet.',tip:'Die Spielregeln bleiben gleich. Neu sind vor allem klarere Karten, einheitlichere Abstände und ein stärkerer Safari-Rahmen.'},
-    valley:{icon:'🌞',label:'Tages-Tal',kicker:'Tages-Tal',intro:'Hier warten die «Zahl des Tages» und die weiteren Aufgaben des Tages auf dich.',tip:'Die Aufgabenlogik bleibt unverändert. Das Tages-Tal wirkt nun stärker wie ein echter Teil der LernSafari.'},
+    valley:{icon:'🌞',label:'Ankunfts-Areal',kicker:'Ankunfts-Areal',intro:'Hier gestaltest du deine Ankunftszeit mit eigenen Zielen und Aufgaben.',tip:'Lerne in deinem Tempo.'},
     baobab:{icon:'🌳',label:'Baobab-Baum',kicker:'Baobab-Baum',intro:'Hier sammelst du Wissen, entdeckst Tiere und findest weitere Inhalte zum Klassenmotto.',tip:'Tierwelt und Advent bleiben in ihrer bewährten Logik erhalten und sind nun enger mit dem Baobab-Bereich verbunden.'},
     oasis:{icon:'🏝️',label:'Oase',kicker:'Oase',intro:'Ein ruhiger Ort für freiwillige Spiele, Schach und weitere Entdeckungen.',tip:'Auch hier bleibt der Inhalt erhalten – Buttons, Rahmen und Rückwege passen nun besser zur LernSafari.'}
   };
@@ -57,7 +57,7 @@ document.getElementById('destinationContent').addEventListener('click',event=>{
     const area=labels[1];
     if(area==='Lern-Lagune'){activeLagoonSubject=null;renderLagoon();}
     else if(area==='Baobab-Baum'){baobabSection=null;renderBaobab();}
-    else if(area==='Tages-Tal'){renderValley();}
+    else if(area==='Ankunfts-Areal'){renderValley();}
     else if(area==='Oase'){renderDestination(places.find(p=>p.id==='oasis'));}
     return;
   }
@@ -106,7 +106,7 @@ renderLagoon=function(){
   root.querySelectorAll('[data-original-subject]').forEach(btn=>btn.onclick=()=>{safariSubject=btn.dataset.originalSubject;renderLagoon()});
 };
 renderValley=function(){
-  originalFrame('original/index.html#aufgaben','Aufgaben des Tages',{areaId:'valley',contextLabel:'Tagesaufgaben',headline:'Deine Aufgaben des Tages',intro:'Die «Zahl des Tages» und die weiteren Tagesaufgaben bleiben in ihrer bekannten Struktur erhalten. Neu ist vor allem der engere LernSafari-Rahmen rundherum.',kind:'daily',toolbarLead:'🌞 Tages-Tal · Heutige Aufgaben',toolbarNote:'Auch hier bleiben Tageswechsel, Aufgabenserien und Auswertung aus der bisherigen LernSafari bestehen.',tip:'Oben im eingebetteten Bereich bearbeitest du die Aufgaben wie bisher. Mit «Zurück» gelangst du wieder sauber ins Tages-Tal.'});
+  originalFrame('original/index.html#aufgaben','Aufgaben des Tages',{areaId:'valley',contextLabel:'Tagesaufgaben',headline:'Deine Aufgaben des Tages',intro:'Die «Zahl des Tages» und die weiteren Tagesaufgaben bleiben in ihrer bekannten Struktur erhalten. Neu ist vor allem der engere LernSafari-Rahmen rundherum.',kind:'daily',toolbarLead:'🌞 Ankunfts-Areal · Heutige Aufgaben',toolbarNote:'Auch hier bleiben Tageswechsel, Aufgabenserien und Auswertung aus der bisherigen LernSafari bestehen.',tip:'Oben im eingebetteten Bereich bearbeitest du die Aufgaben wie bisher. Mit «Zurück» gelangst du wieder sauber ins Ankunfts-Areal.'});
 };
 renderBaobab=function(){
  const root=document.getElementById('destinationContent');
@@ -116,12 +116,12 @@ renderBaobab=function(){
      <img src="assets/baobab-stickerwelt.webp" onload="if(this.currentSrc.includes('baobab-stickerwelt.webp')||this.currentSrc.includes('baobab.jpg'))this.parentNode.classList.add('baobab-has-character-art')" onerror="if(!this.dataset.fallback){this.dataset.fallback='original';this.src='assets/baobab.jpg'}else{this.onerror=null;this.src='assets/baobab-ohne-schilder.svg'}" alt="Ein grosser Baobab-Baum in einer zusammenhängenden Savanne. Im Vordergrund ein Löwe, ein Warzenschwein und genau ein Erdmännchen. Links sitzt ein Hornvogel." draggable="false">
      <img class="baobab-extra-flamingo" src="original/assets/tiersticker/flamingo.png" alt="" aria-hidden="true" draggable="false">
      <button class="baobab-hotspot baobab-animals" type="button" data-baobab-new="animals"><span>🐾 Unsere Klassentiere</span></button>
-     <button class="baobab-hotspot baobab-advent" type="button" data-baobab-new="advent"><span>🎄 Adventskalender<small>24 kleine Taten</small></span></button>
+     <button class="baobab-hotspot baobab-advent" type="button" data-baobab-new="advent"><span>🎄 Adventskalender<small>Archiv 2026</small></span></button>
      <button class="baobab-hotspot baobab-projects" type="button" data-baobab-new="projects"><span>📸 Erlebnisse</span></button>
      <button class="baobab-hotspot baobab-pokedex" type="button" data-baobab-new="pokedex"><span>◉ Unser Pokédex</span></button>
      
    </div>
-   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button><button type="button" data-baobab-new="pokedex">◉ Unser Pokédex</button></div>
+   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender 2026 · Archiv</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button><button type="button" data-baobab-new="pokedex">◉ Unser Pokédex</button></div>
    <div class="integration-subjects"><button type="button" class="gs-btn" data-baobab-new="party">⭐ Safari-Abenteuer – Archiv</button></div>
    <p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
  </section>`;

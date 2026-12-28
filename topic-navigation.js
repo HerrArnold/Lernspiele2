@@ -21,6 +21,7 @@
         ["10er-Reihe","einmaleins-zehner.html"]
       ]},
       {name:'Tausenderraum – neue Übungen',icon:'🔢',games:[
+        ['Zahlen-Zauber','zahlen-zauber.html'],
         ['Tausenderbuch: Zahlen finden','finde-die-zahl.html'],
         ['Tausenderbuch: Wege gehen','tausenderbuch-wege-gehen.html'],
         ['Zahlenstrahl: Zahlen eintragen','zahlenstrahl-zahlen-eintragen.html'],

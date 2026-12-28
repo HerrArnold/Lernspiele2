@@ -9,18 +9,18 @@
   <title>LernSafari · Die Safari beginnt!</title>
   <link rel="stylesheet" href="styles.css?v=20261120-admin-bereinigung">
   <link rel="stylesheet" href="integration.css">
-  <script src="app.js?v=20261117-flamingo-portale" defer></script>
+  <script src="app.js?v=20261228-arrival1" defer></script>
   <link rel="stylesheet" href="advent-calendar.css?v=20261208-compact-challenges">
-  <script src="advent-calendar.js?v=20261208-compact-challenges" defer></script>
+  <script src="advent-calendar.js?v=20261228-arrival1" defer></script>
   <script src="advent-share.js?v=20261208-compact-challenges" defer></script>
   <link rel="stylesheet" href="baobab-projects.css?v=20261113-gallery">
   <script src="baobab-projects.js?v=20261120-erlebnisse-besuche" defer></script>
   <script src="pokedex-data.js?v=20261212-okall-r2" defer></script>
   <script src="baobab-pokedex.js?v=20261212-syntaxfix" defer></script>
-  <script src="integration.js?v=20261214-safari-navigation" defer></script>
+  <script src="integration.js?v=20261228-arrival1" defer></script>
   <link rel="stylesheet" href="oase-sections.css?v=20261115-pokemon-infinite">
   <link rel="stylesheet" href="archiv-themen.css?v=20261113">
-  <script src="topic-navigation.js?v=20261211-archive-market-v2" defer></script>
+  <script src="topic-navigation.js?v=20261228-arrival1" defer></script>
   <script src="oase-sections.js?v=20261120-besuche" defer></script>
   <script src="original/assets/login-config.js?v=20261218-test2"></script>
   <link rel="stylesheet" href="cloudflare-integration.css">
@@ -33,25 +33,27 @@
   <script src="admin-daily-overview.js?v=20261120" defer></script>
   <script src="admin-messages.js?v=20261120" defer></script>
   <script src="admin-advent.js?v=20261130" defer></script>
-  <script src="admin-dashboard.js?v=20261214-safari-navigation" defer></script>
+  <script src="admin-dashboard.js?v=20261228-arrival1" defer></script>
   <link rel="stylesheet" href="lernsafari-extras.css?v=20261113-1">
   <script src="math-plan-data.js?v=20261120" defer></script>
   <script src="math-plan-ui.js?v=20261120" defer></script>
   <script src="lernsafari-extras.js?v=20261120-matheplan" defer></script>
-  <script src="cloudflare-integration.js?v=20261130-advent-routing-fix" defer></script>
+  <script src="cloudflare-integration.js?v=20261228-arrival1" defer></script>
   <script src="learning-visit.js?v=20261120-b" defer></script>
   <link rel="stylesheet" href="learning-music.css?v=20261120">
   <script src="learning-music.js?v=20261120" defer></script>
   <link rel="stylesheet" href="grosse-safari-lobby.css?v=20261214-board2">
   <script src="grosse-safari-art.js?v=20261214-board2" defer></script>
   <script src="grosse-safari-lobby.js?v=20261218-digital4" defer></script>
+  <link rel="stylesheet" href="arrival.css?v=20261228-arrival1">
+  <script src="arrival.js?v=20261228-arrival1" defer></script>
 </head>
 <body>
   <div id="app" class="app">
     <header class="topbar" id="topbar" hidden>
       <button class="brand" id="homeBtn" aria-label="Zum Camp">🌿 <strong>LernSafari</strong></button>
       <nav aria-label="Schnellnavigation" class="topnav">
-        <button data-open="map">🗺️ <span>Karte</span></button>
+        <button data-open="map">🗺️ <span>Karte</span></button><button type="button" data-arrival-open>🌞 <span>Ankunftszeit</span></button>
         <button data-open="logbook">📖 <span>Logbuch</span></button>
         <button data-open="agenda">🧭 <span>Agenda</span></button>
         <button data-open="mail">✉️ <span>Post</span></button>
@@ -88,7 +90,7 @@
           <button class="hotspot hotspot-flamingo" id="flamingoHelp" aria-label="Flamingo um Hilfe bitten"><span class="hotspot-label">🦩 Brauchst du Hilfe?</span></button>
           <div class="camp-hint" id="campHint">Klicke auf einen Gegenstand und entdecke die Safari!</div>
         </div></div>
-        <div class="camp-bottom"><span id="greeting">🌴 Willkommen im Camp!</span><button data-open="map" class="pill-link">🗺️ Orte entdecken</button></div>
+        <div class="camp-bottom"><span id="greeting">🌴 Willkommen im Camp!</span><button type="button" data-arrival-open class="pill-link">🌞 Ankunftszeit</button><button data-open="map" class="pill-link">🗺️ Orte entdecken</button></div>
       </section>
 
       <section id="destinationScreen" class="destination-screen" hidden aria-label="Safari-Ort">

@@ -78,6 +78,7 @@
    if(n!==1||p.day>1)return true;
    return p.hour>8||(p.hour===8&&p.minute>=20);
  }
+ function isArchived(date=new Date()){const p=nowSwiss(date);return p.year>2026||p.year===2026&&(p.month===12&&p.day>24);}
  function mount(host){
    if(!host)return;
    let openDay=0,photo=null,preview=false,secretClicks=0,secretClickStart=0;
@@ -130,11 +131,11 @@
       const p=nowSwiss();
       const currentDay=p.year===2026&&p.month===12?p.day:0;
       const todayOpen=currentDay>=1&&currentDay<=24&&unlocked(currentDay);
-      const text=p.year<2026||(p.year===2026&&(p.month<12||(p.month===12&&p.day===1&&!unlocked(1))))
+      const archived=isArchived();const text=archived?'Archiv 2026 · Die Adventszeit ist vorbei. Alle 24 Türchen bleiben zum Anschauen geöffnet.':p.year<2026||(p.year===2026&&(p.month<12||(p.month===12&&p.day===1&&!unlocked(1))))
         ?'Das Türchen Nummer 1 öffnet sich bald.'
         :todayOpen?'Heute kannst du das Türchen '+currentDay+' öffnen.'
         :p.year===2026&&p.month===12&&p.day>24?'Alle 24 Türchen sind jetzt geöffnet.':'Entdecke die Advents-Challenges!';
-      host.querySelector('#ls-advent-notice').textContent=preview?'🦩 Flamingo-Vorschau aktiv: Du kannst alle Türchen anschauen.':text;
+      host.querySelector('#ls-advent-notice').classList.toggle('ls-advent-archive',archived);host.querySelector('#ls-advent-notice').textContent=preview&&!archived?'🦩 Flamingo-Vorschau aktiv: Du kannst alle Türchen anschauen.':text;
       if(openDay&&!preview&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
    }
    function show(n){
@@ -143,6 +144,7 @@
       challenge.hidden=false;
       challenge.dataset.day=String(n);
       challenge.innerHTML='<div class="ls-advent-challenge-top"><div class="ls-advent-heading"><span class="ls-advent-day-number" aria-label="Türchen '+n+'">'+n+'</span><h3>'+esc(title)+'</h3></div><button type="button" id="ls-advent-close" aria-label="Türchen schliessen">✕</button></div><p class="ls-advent-task">'+esc(desc)+'</p><div class="ls-advent-answer"><label class="ls-advent-optional" for="ls-advent-text">Freiwillig:</label><textarea maxlength="1000" rows="3" id="ls-advent-text" placeholder="Meine Gedanken zur Challenge …"></textarea><label class="ls-advent-upload-label" for="ls-advent-file">Bild auswählen (freiwillig):</label><input id="ls-advent-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><div id="ls-advent-preview" aria-live="polite"></div><button type="button" id="ls-advent-send" disabled>Mit Herrn Arnold teilen</button><p class="ls-advent-info" role="status" aria-live="polite">Das Teilen wird erst aktiviert, wenn die geschützte Übermittlung eingerichtet ist.</p></div>';
+      if(isArchived()){challenge.querySelector('.ls-advent-answer')?.remove();challenge.append(Object.assign(document.createElement('p'),{className:'ls-advent-archive',textContent:'Archiv 2026 · Du kannst diese Challenge weiterhin anschauen. Beiträge sind abgeschlossen.'}));challenge.querySelector('#ls-advent-close').onclick=()=>{challenge.hidden=true;openDay=0};challenge.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
       if(preview&&!unlocked(n)){
         const info=challenge.querySelector('.ls-advent-info');
         info.textContent='Nur Vorschau: Dieses Türchen ist für Kinder noch gesperrt. Es können keine Beiträge geteilt werden.';

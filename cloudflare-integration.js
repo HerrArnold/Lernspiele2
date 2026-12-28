@@ -53,7 +53,7 @@
    document.querySelector('#password').value='';
    enter('cloudflare-child',String(identity.username||response.username||username));
    heartbeat();
-   setTimeout(refreshUnreadBadge,950);
+   setTimeout(refreshUnreadBadge,950);setTimeout(()=>window.LernSafariArrival?.morning(),1000);
   }catch(e){notify('Anmeldung fehlgeschlagen: '+errorText(e));}
   finally{pending=false}
  }
@@ -84,7 +84,7 @@
    catch(_){adminToken='';try{sessionStorage.removeItem(ADMIN_KEY)}catch(_){}}
   }
   if(childToken){
-   try{const identity=await call('/me');if(!['child','class'].includes(identity.role))throw Error('Unzulässige Rolle');person=identity;enter('cloudflare-child',String(identity.username||'Tierkonto'));heartbeat();setTimeout(refreshUnreadBadge,950);return}
+   try{const identity=await call('/me');if(!['child','class'].includes(identity.role))throw Error('Unzulässige Rolle');person=identity;enter('cloudflare-child',String(identity.username||'Tierkonto'));heartbeat();setTimeout(refreshUnreadBadge,950);setTimeout(()=>window.LernSafariArrival?.morning(),1000);return}
    catch(_){childToken='';try{sessionStorage.removeItem(CHILD_KEY);localStorage.removeItem(CHILD_KEY)}catch(_){}}
   }
  }
@@ -129,10 +129,10 @@
    if(!game){notify('Dieses Lernspiel ist im neuen Katalog noch nicht vorhanden.');return;}
    window.LernSafariTrackVisit?.(game.subject==='Allgemein'?'oasis':'lagoon',game.file.replace(/\.html$/,''));
    if(game.subject==='Allgemein'){travelTo('oasis');originalFrame('original/spiele/'+encodeURIComponent(game.file),game.title,{areaId:'oasis',contextLabel:'Freie Angebote'});return;}
-   travelTo('lagoon');safariSubject=game.subject;safariGame=game;safariGameOrigin=game.subject;renderLagoon();return;
+   travelTo('lagoon');if(game.file==='zahlen-zauber.html'){originalFrame('original/spiele/zahlen-zauber.html','Zahlen-Zauber',{areaId:'lagoon',contextLabel:'Tausenderraum'});return;}safariSubject=game.subject;safariGame=game;safariGameOrigin=game.subject;renderLagoon();return;
   }
   if(target.startsWith('daily:')||target.startsWith('number:')||target==='page:aufgaben'){
-   travelTo('valley');const frame=document.querySelector('#originalGameFrame');
+   travelTo('valley');originalFrame('original/index.html#aufgaben','Frühere Tagesaufgaben (Archiv)',{areaId:'valley',contextLabel:'Archiv'});const frame=document.querySelector('#originalGameFrame');
    if(frame&&(target.startsWith('daily:')||target.startsWith('number:')))frame.addEventListener('load',()=>{
     try{const id=target.startsWith('daily:')?'#exercise-'+Number(target.slice(6)):`[data-step="${CSS.escape(target.slice(7))}"]`;
      frame.contentDocument.querySelector(id)?.scrollIntoView({block:'center'});}catch(_){}
@@ -162,13 +162,14 @@
        onDone:(id,completed)=>call('/assignment-done',{method:'POST',body:{id,completed}}),
        onRefresh:renderChildLogbook
      });
+     const previous=document.createElement('details');previous.className='ar-card';const label=document.createElement('summary');label.textContent='Lernaufträge und bisherige Logbuchübersicht';previous.append(label,...host.childNodes);host.append(previous);window.LernSafariArrival?.journal(host);
    }catch(e){
      if(state.modal!=='logbook')return;
      host.innerHTML='<div class="pd-panel"><h3>Logbuch konnte nicht geladen werden</h3><p>'+html(errorText(e))+'</p><button type="button" class="pd-action" id="retryCloudLogbook">Nochmals versuchen</button></div>';
      host.querySelector('#retryCloudLogbook')?.addEventListener('click',renderChildLogbook);
    }
  }
- const BASIC_TARGETS=[...Array.from({length:4},(_,i)=>({v:'daily:'+i,label:`Heute · Tagesaufgabe ${i+1}`})),...Object.entries(STEP_LABELS).map(([id,label])=>({v:'number:'+id,label:'Zahl des Tages · '+label})),{v:'page:tiere',label:'Tierwelt'},{v:'page:aufgaben',label:'Aufgaben des Tages'},{v:'page:agenda',label:'Agenda'},{v:'page:advent',label:'Adventskalender'}];
+ const BASIC_TARGETS=[...Array.from({length:4},(_,i)=>({v:'daily:'+i,label:`Archiv · Tagesaufgabe ${i+1}`})),...Object.entries(STEP_LABELS).map(([id,label])=>({v:'number:'+id,label:'Archiv · Zahl des Tages · '+label})),{v:'page:tiere',label:'Tierwelt'},{v:'page:aufgaben',label:'Frühere Aufgaben des Tages (Archiv)'},{v:'page:agenda',label:'Agenda'},{v:'page:advent',label:'Adventskalender'}];
  function targets(){return [...BASIC_TARGETS,...Object.entries(ORIGINAL_GAMES).flatMap(([subject,items])=>items.map(g=>({v:'game:'+g.file.replace(/\.html$/,''),label:subject+' · '+g.title})))].sort((a,b)=>a.label.localeCompare(b.label,'de-CH'))}
  function selectOptions(items,field='v',label='label'){return items.map(i=>`<option value="${html(i[field])}">${html(i[label])}</option>`).join('')}
  // Legacy cloud mode must be switched off once via the existing protected API.

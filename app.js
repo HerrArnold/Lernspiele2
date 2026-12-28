@@ -62,11 +62,11 @@ const tasks=[['math','🔢 Zahl des Tages'],['music','🎵 Solmisation üben'],[
 function renderModal(){switch(state.modal){case 'logbook':renderLogbook();break;case 'map':renderMap();break;case 'agenda':renderAgenda();break;case 'mail':renderMail();break;case 'clock':renderClock();break;case 'help':renderHelp();break;}}
 function renderLogbook(){if(state.role==='guest'){DOM.modalBody.innerHTML=`<div class="today-card"><div style="font-size:52px">🔒</div><h3>Dieses Logbuch gehört nur dir!</h3><p>Persönliche Aufgaben und Erfolge sind nur für angemeldete Kinder sichtbar.</p><p class="muted">Bitte melde dich mit deinem eigenen Konto an.</p></div>`;return}
 const completed=tasks.filter(([id])=>state.tasks[id]).length;DOM.modalBody.innerHTML=`<div class="two-pages"><div class="page"><h3>📝 Meine Aufgaben</h3>${tasks.map(([id,label])=>`<label class="task"><input type="checkbox" data-task="${id}" ${state.tasks[id]?'checked':''}><span>${label}</span></label>`).join('')}<p class="muted">Aufgaben dieses Prototyps sind nur zur Demonstration vorhanden.</p></div><div class="page"><h3>⭐ Meine Erfolge</h3><p>Du hast <strong>${completed} von ${tasks.length}</strong> Demo-Aufgaben abgehakt.</p><div class="progress"><span style="width:${completed/tasks.length*100}%"></span></div><p>${completed===tasks.length?'Super! Du hast alle Demo-Aufgaben geschafft! 🎉':'Schritt für Schritt kommst du ans Ziel. 🐾'}</p><div class="notice">💚 Fehler sind erlaubt – du lernst jeden Tag dazu!</div></div></div><p class="muted">Hinweis: Diese Demo speichert keine Lernleistungen auf einem Server. Beim Neuladen werden die Häkchen zurückgesetzt.</p>`;$$('[data-task]',DOM.modalBody).forEach(c=>c.addEventListener('change',()=>{state.tasks[c.dataset.task]=c.checked;renderLogbook()}))}
-const places=[{id:'lagoon',emoji:'🌊',title:'Lern-Lagune',sub:'Schulfächer & Lernspiele',description:'Hier erwarten dich Lernspiele und Übungen für Mathematik, Deutsch, NMG, Musik und weitere Fächer.'},{id:'valley',emoji:'🌞',title:'Tages-Tal',sub:'Deine tägliche Herausforderung',description:'Eine Zahl des Tages und abwechslungsreiche kurze Aufgaben begleiten deine täglichen Lernabenteuer.'},{id:'baobab',emoji:'🌳',title:'Baobab-Baum',sub:'Hakuna Matata & Klassenwelt',description:'Entdecke deine Klassentiere, Geschichten, Projekte und besondere Aktionen wie den Adventskalender.'},{id:'oasis',emoji:'🏝️',title:'Oase',sub:'Rätsel, Spielen & Kreativität',description:'Ein Ort für freiwillige Knobelspiele, Sudokus, Schach, Malen und weitere Entdeckungen.'}];
+const places=[{id:'lagoon',emoji:'🌊',title:'Lern-Lagune',sub:'Schulfächer & Lernspiele',description:'Hier erwarten dich Lernspiele und Übungen für Mathematik, Deutsch, NMG, Musik und weitere Fächer.'},{id:'valley',emoji:'🌞',title:'Ankunfts-Areal',sub:'Meine Ankunftszeit',description:'Setze deine Ziele und gestalte deine Lernzeit. Übe, lies, löse Rätsel oder wähle eigene Aufgaben.'},{id:'baobab',emoji:'🌳',title:'Baobab-Baum',sub:'Hakuna Matata & Klassenwelt',description:'Entdecke deine Klassentiere, Geschichten, Projekte und besondere Aktionen wie den Adventskalender.'},{id:'oasis',emoji:'🏝️',title:'Oase',sub:'Rätsel, Spielen & Kreativität',description:'Ein Ort für freiwillige Knobelspiele, Sudokus, Schach, Malen und weitere Entdeckungen.'}];
 function renderMap(){
   // All text and interactive labels are HTML, never baked into the illustration.
   const zones=[
-    ['valley','🌞 Tages-Tal','valley'],
+    ['valley','🌞 Ankunfts-Areal','valley'],
     ['lagoon','🌊 Lern-Lagune','lagoon'],
     ['camp','⛺ Camp','camp'],
     ['baobab','🌳 Baobab-Baum','baobab'],
@@ -75,7 +75,7 @@ function renderMap(){
   DOM.modalBody.innerHTML=`<p class="map-intro">Wähle einen Ort und starte deine Expedition!</p>
     <div class="map-scroll" aria-label="Karte der LernSafari mit fünf auswählbaren Orten">
       <div class="safari-map">
-        <img src="assets/karte-stickerwelt.webp" onload="if(this.currentSrc.includes('karte-stickerwelt.webp')||this.currentSrc.includes('karte.png'))this.parentNode.classList.add('map-has-character-art')" onerror="if(!this.dataset.fallback){this.dataset.fallback='original';this.src='assets/karte.png'}else{this.onerror=null;this.src='assets/karte-ohne-schilder.svg'}" alt="Safari-Landschaft mit Tages-Tal links oben, Lern-Lagune rechts oben, Camp in der Mitte, Baobab links unten und Oase rechts unten." draggable="false">
+        <img src="assets/karte-stickerwelt.webp" onload="if(this.currentSrc.includes('karte-stickerwelt.webp')||this.currentSrc.includes('karte.png'))this.parentNode.classList.add('map-has-character-art')" onerror="if(!this.dataset.fallback){this.dataset.fallback='original';this.src='assets/karte.png'}else{this.onerror=null;this.src='assets/karte-ohne-schilder.svg'}" alt="Safari-Landschaft mit Ankunfts-Areal links oben, Lern-Lagune rechts oben, Camp in der Mitte, Baobab links unten und Oase rechts unten." draggable="false">
         <img class="map-mascot map-mascot-valley" src="assets/hornvogel-sticker.svg" alt="" aria-hidden="true" draggable="false">
         <img class="map-mascot map-mascot-lagoon" src="original/assets/tiersticker/erdmaennchen.png" alt="" aria-hidden="true" draggable="false">
         <img class="map-mascot map-mascot-camp" src="original/assets/tiersticker/flamingo.png" alt="" aria-hidden="true" draggable="false">
@@ -92,11 +92,11 @@ function renderMap(){
   }));
 }
 function travelTo(id){const place=places.find(p=>p.id===id);if(!place)return;closeModal(true);state.destination=id;showScreen('destination');$('#destinationScreen').classList.toggle('is-lagoon',id==='lagoon');$('#destinationScreen').classList.toggle('is-valley',id==='valley');$('#destinationScreen').classList.toggle('is-baobab',id==='baobab');$('#destinationScreen').classList.toggle('is-oasis',id==='oasis');if(id==='valley'){
-  $('#destEmoji').innerHTML='<img class="valley-hornvogel-title" src="assets/hornvogel-froehlich.webp" onerror="this.onerror=null;this.src=\'assets/hornvogel-sticker.svg\'" alt="Fröhlicher Hornvogel, Begleiter im Tages-Tal">';
+  $('#destEmoji').innerHTML='<img class="valley-hornvogel-title" src="assets/hornvogel-froehlich.webp" onerror="this.onerror=null;this.src=\'assets/hornvogel-sticker.svg\'" alt="Fröhlicher Hornvogel, Begleiter im Ankunfts-Areal">';
  }else{$('#destEmoji').textContent=place.emoji;}$('#destTitle').textContent=place.title;$('#destText').textContent=place.description;renderDestination(place);history.pushState({screen:'destination',id},'',`#${id}`)}
 // Fächer der Lern-Lagune. Dies sind vorerst Zugänge, keine behaupteten fertigen Lernspiele.
 const lagoonSubjects = [
-  {id:'math',name:'Mathematik',icon:'🔢',heading:'Zahlen entdecken',description:'Hier kannst du die 3er- und 6er-Reihe üben und Zahlen aus Hundertern, Zehnern und Einern bauen.',ideas:['Zahl des Tages','Reihen üben','Zahlen legen']},
+  {id:'math',name:'Mathematik',icon:'🔢',heading:'Zahlen entdecken',description:'Hier kannst du die 3er- und 6er-Reihe üben und Zahlen aus Hundertern, Zehnern und Einern bauen.',ideas:['Zahlen-Zauber','Reihen üben','Zahlen legen']},
   {id:'german',name:'Deutsch',icon:'✏️',heading:'Mit Sprache spielen',description:'Hier kommen Übungen zu Nomen, Verben, Adjektiven, Lesen und Schreiben hin.',ideas:['Wortarten','Lesen','Rechtschreiben']},
   {id:'nmg',name:'NMG',icon:'🌿',heading:'Unsere Welt erforschen',description:'Hier finden die Kinder Spiele und Wissensaufgaben zum NMG-Unterricht.',ideas:['Rabenvögel','Vögel und Federn','Forscherfragen']},
   {id:'music',name:'Musik',icon:'🎵',heading:'Töne und Rhythmen',description:'Die bereits entwickelten Solmisations- und Rhythmusspiele sollen hier später eingebunden werden. Ihre Regeln bleiben erhalten.',ideas:['Solmisation','Rhythmussprache','Noten erkennen']},
@@ -591,7 +591,7 @@ function renderNmgGame(){
   const next=$('#nmgNext');if(next)next.onclick=()=>{r.index++;r.chosen=null;r.answered=false;renderNmgGame()};
 }
 
-// Version 1.8 — Tages-Tal. Standalone, day-seeded demo challenges (not teacher assignments).
+// Version 1.8 — Ankunfts-Areal. Standalone, day-seeded demo challenges (not teacher assignments).
 // Today's tasks depend on Europe/Zurich calendar day; no real pupil records are stored.
 const valleyTopics=[
  {id:'german',name:'Deutsch',symbol:'📖',color:'lilac'},
@@ -640,8 +640,8 @@ function renderValley(){
  const all=['number',...valleyTopics.map(t=>t.id)],count=all.filter(id=>r.done[id]).length;
  if(valleyActive){renderValleyQuestion();return}
  const number=valleyNumber(r.day);
- root.innerHTML=`<section class="valley-page" aria-label="Tages-Tal – Aufgaben für heute">
- <div class="valley-banner"><div class="valley-banner-inner"><span class="valley-kicker">🌞 Tages-Tal</span><h2>Deine Abenteuer für heute</h2><p>${escapeHtml(today)}</p></div></div>
+ root.innerHTML=`<section class="valley-page" aria-label="Ankunfts-Areal – Aufgaben für heute">
+ <div class="valley-banner"><div class="valley-banner-inner"><span class="valley-kicker">🌞 Ankunfts-Areal</span><h2>Deine Abenteuer für heute</h2><p>${escapeHtml(today)}</p></div></div>
  <div class="valley-intro"><p>Jeden Tag warten neue kleine Aufgaben auf dich. Du kannst sie in beliebiger Reihenfolge lösen.</p><span class="valley-count">${count} von ${all.length} geschafft</span></div>
  <div class="valley-progress" role="progressbar" aria-label="Tagesfortschritt" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${count}"><span style="width:${count/all.length*100}%"></span></div>
  <div class="valley-main">
@@ -657,7 +657,7 @@ function renderValleyQuestion(){
  const chosen=r.answers[id],answered=chosen!==undefined,correct=chosen===q.answer;
  const options=[...new Set(q.options)].length===q.options.length?q.options:[...new Set(q.options)];
  const ordered=valleyShuffle(options,r.day+'-'+id+'-options');
- const root=$('#destinationContent');root.innerHTML=`<section class="valley-quiz"><button type="button" class="lagoon-return" id="valleyReturn">← Zum Tages-Tal</button><div class="valley-quiz-header"><span>🌞 Heutige Herausforderung</span><h2>${escapeHtml(q.title)}</h2></div><p class="valley-question">${escapeHtml(q.question)}</p><div class="valley-answer-grid">${ordered.map(o=>`<button type="button" class="valley-choice ${answered&&o===q.answer?'right':''} ${answered&&o===chosen&&o!==q.answer?'wrong':''}" data-valley-choice="${escapeHtml(o)}" ${answered?'disabled':''}>${escapeHtml(o)}</button>`).join('')}</div>
+ const root=$('#destinationContent');root.innerHTML=`<section class="valley-quiz"><button type="button" class="lagoon-return" id="valleyReturn">← Zum Ankunfts-Areal</button><div class="valley-quiz-header"><span>🌞 Heutige Herausforderung</span><h2>${escapeHtml(q.title)}</h2></div><p class="valley-question">${escapeHtml(q.question)}</p><div class="valley-answer-grid">${ordered.map(o=>`<button type="button" class="valley-choice ${answered&&o===q.answer?'right':''} ${answered&&o===chosen&&o!==q.answer?'wrong':''}" data-valley-choice="${escapeHtml(o)}" ${answered?'disabled':''}>${escapeHtml(o)}</button>`).join('')}</div>
  ${answered?`<div class="valley-feedback" role="status"><strong>${correct?'🌟 Richtig!':'🌱 Gut versucht!'}</strong><p>${escapeHtml(q.hint)}</p>${correct?'<p>Diese Aufgabe ist für heute geschafft.</p>':'<p>Du kannst die Aufgabe nochmals versuchen.</p>'}<div class="valley-result-buttons"><button class="primary" id="valleyContinue">Zur Tagesübersicht</button>${!correct?'<button class="secondary" id="valleyRetry">Nochmals versuchen</button>':''}</div></div>`:'<p class="muted">Wähle eine Antwort aus.</p>'}</section>`;
  $('#valleyReturn').onclick=()=>{valleyActive=null;renderValley()};
  $$('[data-valley-choice]',root).forEach(b=>b.onclick=()=>{if(r.answers[id]!==undefined)return;r.answers[id]=b.dataset.valleyChoice;if(r.answers[id]===q.answer)r.done[id]=true;renderValleyQuestion()});
@@ -793,11 +793,11 @@ function renderHelp(){
     '<div class="agenda-list flamingo-explainer">'+
     '<div class="agenda-entry"><strong>⛺ Camp</strong><p>Hier beginnt deine Safari. Wähle über die Gegenstände einen Bereich.</p></div>'+
     '<div class="agenda-entry"><strong>📖 Mein Logbuch</strong><p>Hier findest du deine Aufgaben und Erfolge, wenn du angemeldet bist.</p></div>'+
-    '<div class="agenda-entry"><strong>🗺️ Karte</strong><p>Entdecke die Lern-Lagune, das Tages-Tal, den Baobab-Baum und die Oase.</p></div>'+
+    '<div class="agenda-entry"><strong>🗺️ Karte</strong><p>Entdecke die Lern-Lagune, das Ankunfts-Areal, den Baobab-Baum und die Oase.</p></div>'+
     '<div class="agenda-entry"><strong>🧭 Kompass</strong><p>Hier siehst du deine Woche und wichtige Termine. Heute ist besonders markiert.</p></div>'+
     '<div class="agenda-entry"><strong>✉️ Briefkasten</strong><p>Hier bekommst du persönliche Post und Erfolgsbriefe.</p></div>'+
     '<div class="agenda-entry"><strong>🕰️ Uhr</strong><p>Sie zeigt dir die Zeit und den heutigen Tag.</p></div>'+
-    '<div class="agenda-entry"><strong>🌞 Tages-Tal</strong><p>Hier warten die Zahl des Tages und die Aufgaben des Tages.</p></div>'+
+    '<div class="agenda-entry"><strong>🌞 Ankunfts-Areal</strong><p>Hier planst du deine Ankunftszeit und deine eigenen Ziele.</p></div>'+
     '<div class="agenda-entry"><strong>🌊 Lern-Lagune</strong><p>Hier übst du Mathematik, Deutsch, NMG und andere Schulfächer.</p></div>'+
     '<div class="agenda-entry"><strong>🌳 Baobab-Baum</strong><p>Hier entdeckst du die Klassenwelt, Tiere, Erinnerungen und besondere Aktionen.</p></div>'+
     '<div class="agenda-entry"><strong>🏝️ Oase</strong><p>Hier kannst du knobeln, spielen und kreativ sein.</p></div>'+
